@@ -63,15 +63,20 @@ export default async function handler(req, res) {
       return
     }
 
-    // Reading and triaging is HR-only.
-    if (!isStaff) {
-      res.status(403).json({ error: 'HR access required.' })
+    // Reading: HR sees everything; an employee sees only their OWN non-anonymous
+    // submissions (anonymous rows have no author_id, so they can't be listed
+    // back to anyone — anonymity is preserved).
+    if (req.method === 'GET') {
+      const rows = isStaff
+        ? await sql`select * from feedback order by created_at desc`
+        : await sql`select * from feedback where author_id = ${auth.sub} and anonymous = false order by created_at desc`
+      res.status(200).json(rows.map(toFeedback))
       return
     }
 
-    if (req.method === 'GET') {
-      const rows = await sql`select * from feedback order by created_at desc`
-      res.status(200).json(rows.map(toFeedback))
+    // Triaging (status / responses) is HR-only.
+    if (!isStaff) {
+      res.status(403).json({ error: 'HR access required.' })
       return
     }
 

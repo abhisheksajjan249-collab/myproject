@@ -22,6 +22,8 @@ export default function FeedbackInbox() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [savingId, setSavingId] = useState('')
+  const [savedId, setSavedId] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -40,13 +42,32 @@ export default function FeedbackInbox() {
   }, [load])
 
   async function setStatus(id: string, status: FeedbackStatus) {
-    await api.updateFeedback(id, { status })
-    await load()
+    setError('')
+    try {
+      await api.updateFeedback(id, { status })
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to update status.')
+    }
   }
+
   async function saveResponse(id: string) {
-    const hrResponse = drafts[id] ?? ''
-    await api.updateFeedback(id, { hrResponse, status: 'resolved' })
-    await load()
+    setError('')
+    setSavingId(id)
+    try {
+      // Save the response text only — status stays whatever HR selected.
+      const hrResponse = drafts[id] ?? ''
+      await api.updateFeedback(id, { hrResponse })
+      await load()
+      // keep the draft in sync with what was just saved
+      setDrafts((d) => ({ ...d, [id]: hrResponse }))
+      setSavedId(id)
+      setTimeout(() => setSavedId((cur) => (cur === id ? '' : cur)), 2500)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save response.')
+    } finally {
+      setSavingId('')
+    }
   }
 
   return (
@@ -123,10 +144,18 @@ export default function FeedbackInbox() {
                   }
                 />
                 <button
+                  type="button"
                   onClick={() => saveResponse(f.id)}
-                  className="btn-ghost h-9"
+                  disabled={savingId === f.id}
+                  className="btn-primary h-9"
                 >
-                  Save
+                  {savingId === f.id ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : savedId === f.id ? (
+                    'Saved ✓'
+                  ) : (
+                    'Save'
+                  )}
                 </button>
               </div>
             </div>
