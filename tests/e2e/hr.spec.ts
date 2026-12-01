@@ -164,10 +164,8 @@ test('notification bell toggles a dropdown with alerts', async ({ page }) => {
   await expect(page.getByText('Notifications')).toHaveCount(0)
 })
 
-test('Ask AI opens the assistant (prompts for a key when none set)', async ({
-  page,
-}) => {
+test('Ask AI opens the CodeOrigin Intelligence assistant', async ({ page }) => {
   await loginAsHR(page)
   await page.getByRole('button', { name: /ask ai/i }).click()
-  await expect(page.getByText('Connect AI')).toBeVisible()
+  await expect(page.getByText('CodeOrigin Intelligence')).toBeVisible()
 })

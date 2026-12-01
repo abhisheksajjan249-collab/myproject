@@ -96,7 +96,7 @@ export async function askAI(
     }
     if (res.status === 401) {
       msg =
-        'Authentication failed. Use a full OpenRouter key that starts with "sk-or-v1-" (from openrouter.ai → Keys), then reconnect.'
+        'CodeOrigin Intelligence is not configured correctly. Please contact your administrator.'
     }
     throw new Error(msg)
   }

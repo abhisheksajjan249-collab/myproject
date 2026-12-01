@@ -1,18 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Sparkles, X, Send, Loader2, KeyRound, Trash2 } from 'lucide-react'
+import { Sparkles, X, Send, Loader2, Trash2 } from 'lucide-react'
 import { useHR } from '../context/HRContext'
-import {
-  askAI,
-  clearSavedKey,
-  getAIModel,
-  hasAIKey,
-  keySource,
-  maskedKey,
-  setAIKey,
-  setAIModel,
-  type ChatMsg,
-} from '../lib/ai'
+import { askAI, hasAIKey, type ChatMsg } from '../lib/ai'
 import { leavesOnDate, todayISO, LEAVE_TYPE_META } from '../lib/leave'
 
 function useSystemPrompt() {
@@ -34,7 +24,7 @@ function useSystemPrompt() {
         )
         .join('\n')
       const pending = leaves.filter((l) => l.status === 'pending').length
-      return `You are the CodeOrigin.AI HR assistant for an HR administrator. Be concise and professional. You can answer questions about the team and draft HR messages (welcome notes, approvals, announcements) when asked.
+      return `You are CodeOrigin Intelligence, the HR assistant for an HR administrator. Be concise and professional. You can answer questions about the team and draft HR messages (welcome notes, approvals, announcements) when asked.
 Today is ${today}.
 Team (${people.length}):
 ${roster}
@@ -43,7 +33,7 @@ Pending leave requests: ${pending}.`
     }
 
     const me = people.find((p) => p.id === session?.personId)
-    return `You are the CodeOrigin.AI assistant for an employee. Be friendly and concise. Only use the information below; do not reveal other employees' private details (salary, contact). You may help the employee draft their own leave requests or messages.
+    return `You are CodeOrigin Intelligence, the assistant for an employee. Be friendly and concise. Only use the information below; do not reveal other employees' private details (salary, contact). You may help the employee draft their own leave requests or messages.
 Today is ${today}.
 Signed-in employee: ${me ? `${me.firstName} ${me.lastName}, ${me.position}, ${me.department}, status ${me.status}` : 'unknown'}.
 People out of office today: ${out || 'nobody'}.`
@@ -70,13 +60,11 @@ export default function AIAssistant({
 }) {
   const { isHR } = useHR()
   const system = useSystemPrompt()
+  const ready = hasAIKey()
   const [messages, setMessages] = useState<ChatMsg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [keyInput, setKeyInput] = useState('')
-  const [connected, setConnected] = useState(hasAIKey())
-  const [model, setModel] = useState(getAIModel())
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -99,14 +87,6 @@ export default function AIAssistant({
     } finally {
       setBusy(false)
     }
-  }
-
-  function connect() {
-    setAIKey(keyInput)
-    setAIModel(model)
-    setConnected(hasAIKey())
-    setKeyInput('')
-    setError('')
   }
 
   const prompts = isHR ? HR_PROMPTS : EMP_PROMPTS
@@ -133,22 +113,13 @@ export default function AIAssistant({
               <div className="flex items-center gap-2">
                 <Sparkles size={20} />
                 <div>
-                  <p className="font-bold leading-none">AI Assistant</p>
+                  <p className="font-bold leading-none">CodeOrigin Intelligence</p>
                   <p className="text-xs text-white/70">
-                    {isHR ? 'HR copilot' : 'Your helper'} · OpenRouter
+                    {isHR ? 'HR copilot' : 'Your assistant'}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                {connected && (
-                  <button
-                    onClick={() => setConnected(false)}
-                    className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"
-                    title="Change API key"
-                  >
-                    <KeyRound size={17} />
-                  </button>
-                )}
                 {messages.length > 0 && (
                   <button
                     onClick={() => setMessages([])}
@@ -167,59 +138,18 @@ export default function AIAssistant({
               </div>
             </div>
 
-            {!connected ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            {!ready ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
                 <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-                  <KeyRound size={26} />
+                  <Sparkles size={26} />
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900">Connect AI</h3>
-                  <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
-                    Paste your OpenRouter API key. It's stored only in this
-                    browser and never sent anywhere except OpenRouter.
-                  </p>
-                </div>
-                <div className="w-full space-y-2 text-left">
-                  {keySource() !== 'none' && (
-                    <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                      Active key <b className="font-mono text-slate-700">{maskedKey()}</b>{' '}
-                      from <b>{keySource() === 'saved' ? 'this browser' : '.env'}</b>.
-                      {keySource() === 'saved' &&
-                        ' A saved key overrides .env — clear it to use .env.'}
-                    </div>
-                  )}
-                  <input
-                    type="password"
-                    className="input"
-                    placeholder="sk-or-v1-..."
-                    value={keyInput}
-                    onChange={(e) => setKeyInput(e.target.value)}
-                  />
-                  <input
-                    className="input"
-                    placeholder="model (e.g. openai/gpt-4o-mini)"
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                  />
-                  <button
-                    onClick={connect}
-                    disabled={!keyInput.trim()}
-                    className="btn-primary w-full"
-                  >
-                    Save & connect
-                  </button>
-                  {keySource() === 'saved' && (
-                    <button
-                      onClick={() => {
-                        clearSavedKey()
-                        setConnected(hasAIKey())
-                      }}
-                      className="btn-ghost w-full"
-                    >
-                      Clear saved key & use .env
-                    </button>
-                  )}
-                </div>
+                <h3 className="font-bold text-slate-900">
+                  Assistant is being set up
+                </h3>
+                <p className="mx-auto max-w-xs text-sm text-slate-500">
+                  CodeOrigin Intelligence isn't configured yet. Please check back
+                  shortly.
+                </p>
               </div>
             ) : (
               <>

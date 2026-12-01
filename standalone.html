@@ -117,7 +117,7 @@
       async function askAI(messages){
         const key=getAIKey(); if(!key) throw new Error('No API key connected.');
         const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':location.origin,'X-Title':'CodeOrigin.AI HR Console'},body:JSON.stringify({model:getAIModel(),messages,temperature:0.3})});
-        if(!res.ok){let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}if(res.status===401)m='Authentication failed. Use a full OpenRouter key (sk-or-v1-...) from openrouter.ai → Keys, then reconnect.';throw new Error(m)}
+        if(!res.ok){let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}if(res.status===401)m='CodeOrigin Intelligence is not configured correctly. Please contact your administrator.';throw new Error(m)}
         const data=await res.json(); return ((data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'').trim()||'(empty response)';
       }
 
@@ -669,9 +669,7 @@
         const [input,setInput]=useState('');
         const [busy,setBusy]=useState(false);
         const [error,setError]=useState('');
-        const [keyInput,setKeyInput]=useState('');
-        const [model,setModel]=useState(getAIModel());
-        const [connected,setConnected]=useState(!!getAIKey());
+        const ready=!!getAIKey();
         const scroll=useRef(null);
         useEffect(()=>{if(scroll.current)scroll.current.scrollTop=1e9},[messages,busy]);
         const system=useMemo(()=>{const today=todayISO();const out=leavesOnDate(leaves,today).map(l=>{const p=people.find(x=>x.id===l.personId);return (p?p.firstName+' '+p.lastName:l.personId)+' ('+LEAVE_TYPES[l.type].label+')'}).join(', ');
@@ -680,27 +678,20 @@
         },[isHR,session,people,leaves]);
         const prompts=isHR?["Who's on leave today?","Summarise the Engineering team","Draft a welcome email for the newest hire"]:["Who's out of office today?","Help me draft a 2-day casual leave request","What does my profile show?"];
         const send=async text=>{const content=(text||'').trim();if(!content||busy)return;setError('');const next=[...messages,{role:'user',content}];setMessages(next);setInput('');setBusy(true);try{const reply=await askAI([{role:'system',content:system},...next]);setMessages(m=>[...m,{role:'assistant',content:reply}])}catch(e){setError(e.message||'Something went wrong.')}finally{setBusy(false)}};
-        const connect=()=>{if(keyInput.trim())localStorage.setItem(AI_KEY_LS,keyInput.trim());localStorage.setItem(AI_MODEL_LS,model.trim()||'openai/gpt-4o-mini');setConnected(!!getAIKey());setKeyInput('');setError('')};
         if(!open)return null;
         return (
           <div className="fixed inset-0 z-50">
             <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose}/>
             <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-ink-900 shadow-2xl animate-fadeup">
               <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-4 text-white">
-                <div className="flex items-center gap-2"><Ic n="spark" size={20}/><div><p className="font-bold leading-none">AI Assistant</p><p className="text-xs text-white/70">{isHR?'HR copilot':'Your helper'} · OpenRouter</p></div></div>
-                <div className="flex items-center gap-1">{connected&&<button onClick={()=>setConnected(false)} title="Change API key" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="key" size={17}/></button>}{messages.length>0&&<button onClick={()=>setMessages([])} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="trash" size={17}/></button>}<button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="x" size={18}/></button></div>
+                <div className="flex items-center gap-2"><Ic n="spark" size={20}/><div><p className="font-bold leading-none">CodeOrigin Intelligence</p><p className="text-xs text-white/70">{isHR?'HR copilot':'Your assistant'}</p></div></div>
+                <div className="flex items-center gap-1">{messages.length>0&&<button onClick={()=>setMessages([])} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="trash" size={17}/></button>}<button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="x" size={18}/></button></div>
               </div>
-              {!connected?(
-                <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/15 text-brand-300"><Ic n="key" size={26}/></div>
-                  <div><h3 className="font-bold text-white">Connect AI</h3><p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Paste your OpenRouter API key. It is stored only in this browser.</p></div>
-                  <div className="w-full space-y-2 text-left">
-                    {getAIKey()&&<div className="rounded-xl bg-white/5 px-3 py-2 text-xs text-slate-400">Active key <b className="font-mono text-slate-200">{getAIKey().length>12?getAIKey().slice(0,8)+'…'+getAIKey().slice(-4):'••••'}</b> saved in this browser.</div>}
-                    <input type="password" className={inputCls} placeholder="sk-or-v1-..." value={keyInput} onChange={e=>setKeyInput(e.target.value)}/>
-                    <input className={inputCls} placeholder="model (e.g. openai/gpt-4o-mini)" value={model} onChange={e=>setModel(e.target.value)}/>
-                    <button onClick={connect} disabled={!keyInput.trim()} className={btnPrimary+' w-full'}>Save &amp; connect</button>
-                    {getAIKey()&&<button onClick={()=>{localStorage.removeItem(AI_KEY_LS);setConnected(!!getAIKey())}} className={btnGhost+' w-full'}>Clear saved key</button>}
-                  </div>
+              {!ready?(
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/15 text-brand-300"><Ic n="spark" size={26}/></div>
+                  <h3 className="font-bold text-white">Assistant is being set up</h3>
+                  <p className="mx-auto max-w-xs text-sm text-slate-400">CodeOrigin Intelligence isn't configured yet. Please check back shortly.</p>
                 </div>
               ):(
                 <>
