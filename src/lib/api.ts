@@ -1,12 +1,14 @@
 // Typed client for the backend API. Attaches the auth token and parses errors.
-const TOKEN_LS = 'co.hr.token.v1'
+import type { InsightsResponse, SearchResponse } from "../types";
+
+const TOKEN_LS = "co.hr.token.v1";
 
 export function getToken() {
-  return localStorage.getItem(TOKEN_LS) || ''
+  return localStorage.getItem(TOKEN_LS) || "";
 }
 export function setToken(t: string) {
-  if (t) localStorage.setItem(TOKEN_LS, t)
-  else localStorage.removeItem(TOKEN_LS)
+  if (t) localStorage.setItem(TOKEN_LS, t);
+  else localStorage.removeItem(TOKEN_LS);
 }
 
 async function request<T>(
@@ -14,65 +16,82 @@ async function request<T>(
   path: string,
   body?: unknown,
 ): Promise<T> {
-  let res: Response
+  let res: Response;
   try {
     res = await fetch(path, {
       method,
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
-    })
+    });
   } catch {
-    throw new Error('Cannot reach the server. Check your connection.')
+    throw new Error("Cannot reach the server. Check your connection.");
   }
-  const text = await res.text()
-  let data: unknown = null
+  const text = await res.text();
+  let data: unknown = null;
   try {
-    data = text ? JSON.parse(text) : null
+    data = text ? JSON.parse(text) : null;
   } catch {
     /* non-JSON */
   }
   if (!res.ok) {
     const msg =
-      (data as { error?: string })?.error || `Request failed (${res.status})`
-    throw new Error(msg)
+      (data as { error?: string })?.error || `Request failed (${res.status})`;
+    throw new Error(msg);
   }
-  return data as T
+  return data as T;
 }
 
 export const api = {
   login: (username: string, password: string) =>
-    request<{ token: string; user: { id: string; role: string; name: string; username: string } }>(
-      'POST',
-      '/api/auth/login',
-      { username, password },
+    request<{
+      token: string;
+      user: { id: string; role: string; name: string; username: string };
+    }>("POST", "/api/auth/login", { username, password }),
+  me: () =>
+    request<{ user: { id: string; role: string; name: string } }>(
+      "GET",
+      "/api/auth/me",
     ),
-  me: () => request<{ user: { id: string; role: string; name: string } }>('GET', '/api/auth/me'),
 
-  people: () => request<unknown[]>('GET', '/api/people'),
-  createPerson: (d: unknown) => request<{ id: string }>('POST', '/api/people', d),
+  people: () => request<unknown[]>("GET", "/api/people"),
+  createPerson: (d: unknown) =>
+    request<{ id: string }>("POST", "/api/people", d),
   updatePerson: (id: string, d: unknown) =>
-    request('PATCH', `/api/people?id=${encodeURIComponent(id)}`, d),
+    request("PATCH", `/api/people?id=${encodeURIComponent(id)}`, d),
   deletePerson: (id: string) =>
-    request('DELETE', `/api/people?id=${encodeURIComponent(id)}`),
+    request("DELETE", `/api/people?id=${encodeURIComponent(id)}`),
 
-  leaves: () => request<unknown[]>('GET', '/api/leaves'),
-  createLeave: (d: unknown) => request<{ id: string; personId: string }>('POST', '/api/leaves', d),
+  leaves: () => request<unknown[]>("GET", "/api/leaves"),
+  createLeave: (d: unknown) =>
+    request<{ id: string; personId: string }>("POST", "/api/leaves", d),
   updateLeave: (id: string, d: unknown) =>
-    request('PATCH', `/api/leaves?id=${encodeURIComponent(id)}`, d),
+    request("PATCH", `/api/leaves?id=${encodeURIComponent(id)}`, d),
   deleteLeave: (id: string) =>
-    request('DELETE', `/api/leaves?id=${encodeURIComponent(id)}`),
+    request("DELETE", `/api/leaves?id=${encodeURIComponent(id)}`),
 
-  anns: () => request<unknown[]>('GET', '/api/announcements'),
-  createAnn: (d: unknown) => request('POST', '/api/announcements', d),
+  anns: () => request<unknown[]>("GET", "/api/announcements"),
+  createAnn: (d: unknown) => request("POST", "/api/announcements", d),
   deleteAnn: (id: string) =>
-    request('DELETE', `/api/announcements?id=${encodeURIComponent(id)}`),
+    request("DELETE", `/api/announcements?id=${encodeURIComponent(id)}`),
 
-  listHr: () => request<{ id: string; username: string; name: string; created_at: string }[]>('GET', '/api/admin/hr'),
+  listHr: () =>
+    request<
+      { id: string; username: string; name: string; created_at: string }[]
+    >("GET", "/api/admin/hr"),
   createHr: (d: { username: string; name: string; password: string }) =>
-    request('POST', '/api/admin/hr', d),
+    request("POST", "/api/admin/hr", d),
   deleteHr: (id: string) =>
-    request('DELETE', `/api/admin/hr?id=${encodeURIComponent(id)}`),
-}
+    request("DELETE", `/api/admin/hr?id=${encodeURIComponent(id)}`),
+
+  // AI HR Intelligence
+  insights: <S>(type: "daily" | "pending" | "monthly", month?: string) =>
+    request<InsightsResponse<S>>(
+      "GET",
+      `/api/insights?type=${type}${month ? `&month=${encodeURIComponent(month)}` : ""}`,
+    ),
+  search: (query: string) =>
+    request<SearchResponse>("POST", "/api/search", { query }),
+};

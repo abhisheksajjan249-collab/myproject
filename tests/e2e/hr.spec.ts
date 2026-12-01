@@ -208,3 +208,61 @@ test.describe.serial("HR console — live flow", () => {
     ).toBeVisible();
   });
 });
+
+// AI HR Intelligence — reuses the HR + employee created in the serial block
+// above. The daily summary and search work from the live DB even if no AI key
+// is configured (search falls back to a deterministic parser; the AI narrative
+// simply shows an "unavailable" note). Needs DATABASE_URL to run.
+test.describe.serial("AI HR Intelligence", () => {
+  test("HR can open the Intelligence page and see the daily summary", async ({
+    page,
+  }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByRole("link", { name: "AI Intelligence" }).click();
+    await expect(
+      page.getByRole("heading", { name: "AI HR Intelligence" }),
+    ).toBeVisible();
+    await expect(page.getByText("Daily HR summary")).toBeVisible();
+    await expect(page.getByText("Active employees")).toBeVisible();
+  });
+
+  test("HR can run a natural-language employee search", async ({ page }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByRole("link", { name: "AI Intelligence" }).click();
+
+    await page
+      .getByPlaceholder(/show all employees in AI Research/i)
+      .fill("Show all employees in Engineering");
+    await page.getByRole("button", { name: /^search$/i }).click();
+
+    // the employee registered earlier defaults to the Engineering department
+    await expect(page.getByText(/result/i)).toBeVisible();
+    await expect(page.getByText(EMP_NAME)).toBeVisible();
+    // the applied filter is surfaced as a chip
+    await expect(page.getByText(/department: Engineering/i)).toBeVisible();
+  });
+
+  test("HR sees the pending-leave insights and monthly report sections", async ({
+    page,
+  }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByRole("link", { name: "AI Intelligence" }).click();
+    await expect(page.getByText("Pending leave insights")).toBeVisible();
+    await expect(page.getByText("Monthly HR report")).toBeVisible();
+    // the report distinguishes calculated stats from the AI summary
+    await expect(
+      page.getByText(/calculated directly from the database/i),
+    ).toBeVisible();
+  });
+
+  test("employees cannot reach the HR Intelligence page", async ({ page }) => {
+    await login(page, EMP.username, EMP.password);
+    // no nav entry for employees
+    await expect(
+      page.getByRole("link", { name: "AI Intelligence" }),
+    ).toHaveCount(0);
+    // and the route is not available to them
+    await page.goto("/intelligence");
+    await expect(page).toHaveURL(/\/home$/);
+  });
+});

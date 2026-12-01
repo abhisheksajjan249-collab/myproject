@@ -1,64 +1,65 @@
-import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   Users,
   GraduationCap,
   CalendarDays,
   UserPlus,
   ArrowUpRight,
-} from 'lucide-react'
-import { useHR } from '../context/HRContext'
-import { DEPARTMENTS } from '../data/mockData'
-import { leavesOnDate } from '../lib/leave'
-import Hero from '../components/Hero'
-import AnnouncementList from '../components/AnnouncementList'
-import OnLeaveToday from '../components/OnLeaveToday'
-import StatCard from '../components/StatCard'
-import Avatar from '../components/Avatar'
-import StatusBadge from '../components/StatusBadge'
-import { STATUS_META, formatDate } from '../lib/format'
-import type { Status } from '../types'
+} from "lucide-react";
+import { useHR } from "../context/HRContext";
+import { DEPARTMENTS } from "../data/mockData";
+import { leavesOnDate } from "../lib/leave";
+import Hero from "../components/Hero";
+import DailySummary from "../components/intelligence/DailySummary";
+import AnnouncementList from "../components/AnnouncementList";
+import OnLeaveToday from "../components/OnLeaveToday";
+import StatCard from "../components/StatCard";
+import Avatar from "../components/Avatar";
+import StatusBadge from "../components/StatusBadge";
+import { STATUS_META, formatDate } from "../lib/format";
+import type { Status } from "../types";
 
 export default function Dashboard() {
-  const { people, session, leaves, announcements, getPerson } = useHR()
-  const onLeaveToday = leavesOnDate(leaves).length
+  const { people, session, leaves, announcements, getPerson } = useHR();
+  const onLeaveToday = leavesOnDate(leaves).length;
 
   const stats = useMemo(() => {
-    const employees = people.filter((p) => p.role === 'employee')
-    const interns = people.filter((p) => p.role === 'intern')
-    const now = new Date()
+    const employees = people.filter((p) => p.role === "employee");
+    const interns = people.filter((p) => p.role === "intern");
+    const now = new Date();
     const newThisMonth = people.filter((p) => {
-      const d = new Date(p.createdAt)
+      const d = new Date(p.createdAt);
       return (
         d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-      )
-    })
-    const activeDepts = new Set(people.map((p) => p.department))
+      );
+    });
+    const activeDepts = new Set(people.map((p) => p.department));
     return {
       employees: employees.length,
       interns: interns.length,
       departments: activeDepts.size,
       newThisMonth: newThisMonth.length,
-    }
-  }, [people])
+    };
+  }, [people]);
 
   const byDept = useMemo(() => {
     const counts = DEPARTMENTS.map((d) => ({
       name: d,
       count: people.filter((p) => p.department === d).length,
-    })).filter((d) => d.count > 0)
-    const max = Math.max(1, ...counts.map((c) => c.count))
-    return { counts: counts.sort((a, b) => b.count - a.count), max }
-  }, [people])
+    })).filter((d) => d.count > 0);
+    const max = Math.max(1, ...counts.map((c) => c.count));
+    return { counts: counts.sort((a, b) => b.count - a.count), max };
+  }, [people]);
 
   const byStatus = useMemo(() => {
-    const keys = Object.keys(STATUS_META) as Status[]
+    const keys = Object.keys(STATUS_META) as Status[];
     return keys.map((k) => ({
       status: k,
       count: people.filter((p) => p.status === k).length,
-    }))
-  }, [people])
+    }));
+  }, [people]);
 
   const recent = useMemo(
     () =>
@@ -66,9 +67,9 @@ export default function Dashboard() {
         .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
         .slice(0, 5),
     [people],
-  )
+  );
 
-  const greetName = session?.name ?? 'there'
+  const greetName = session?.name ?? "there";
 
   return (
     <div>
@@ -109,6 +110,18 @@ export default function Dashboard() {
         />
       </div>
 
+      <div className="mt-6">
+        <DailySummary />
+        <div className="mt-2 text-right">
+          <Link
+            to="/intelligence"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
+          >
+            Open AI Intelligence <ArrowUpRight size={15} />
+          </Link>
+        </div>
+      </div>
+
       <OnLeaveToday leaves={leaves} getPerson={getPerson} className="mt-6" />
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -121,7 +134,9 @@ export default function Dashboard() {
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="font-bold text-slate-900">Headcount by department</h2>
+              <h2 className="font-bold text-slate-900">
+                Headcount by department
+              </h2>
               <p className="text-sm text-slate-500">
                 Distribution across active teams
               </p>
@@ -139,13 +154,19 @@ export default function Dashboard() {
               <div key={d.name}>
                 <div className="mb-1.5 flex items-center justify-between text-sm">
                   <span className="font-medium text-slate-700">{d.name}</span>
-                  <span className="font-semibold text-slate-900">{d.count}</span>
+                  <span className="font-semibold text-slate-900">
+                    {d.count}
+                  </span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${(d.count / byDept.max) * 100}%` }}
-                    transition={{ delay: 0.2 + i * 0.08, duration: 0.7, ease: 'easeOut' }}
+                    transition={{
+                      delay: 0.2 + i * 0.08,
+                      duration: 0.7,
+                      ease: "easeOut",
+                    }}
                     className="h-full rounded-full bg-gradient-to-r from-brand-600 to-accent-500"
                   />
                 </div>
@@ -239,17 +260,17 @@ export default function Dashboard() {
               </div>
               <span
                 className={`chip ${
-                  p.role === 'employee'
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'bg-sky-50 text-sky-600'
+                  p.role === "employee"
+                    ? "bg-brand-50 text-brand-700"
+                    : "bg-sky-50 text-sky-600"
                 }`}
               >
-                {p.role === 'employee' ? 'Employee' : 'Intern'}
+                {p.role === "employee" ? "Employee" : "Intern"}
               </span>
             </Link>
           ))}
         </div>
       </motion.div>
     </div>
-  )
+  );
 }
