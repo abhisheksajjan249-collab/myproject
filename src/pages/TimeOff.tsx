@@ -22,7 +22,7 @@ function TypeChip({ type }: { type: Leave['type'] }) {
 }
 
 export default function TimeOff() {
-  const { session, leaves, getPerson, addLeave } = useHR()
+  const { session, people, leaves, getPerson, addLeave } = useHR()
   const meId = session?.personId ?? ''
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState('')
@@ -152,6 +152,7 @@ export default function TimeOff() {
         <LeaveForm
           mode="employee"
           fixedPersonId={meId}
+          people={people}
           onCancel={() => setOpen(false)}
           onSubmit={(data) => {
             addLeave(data)
