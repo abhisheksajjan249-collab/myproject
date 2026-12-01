@@ -1,73 +1,70 @@
 import { defineConfig, loadEnv, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-// Dev-only: mirror the Vercel `api/ai.js` serverless function so `/api/ai`
-// works under `npm run dev` too. Reads the key from `.env` (server-side) so it
-// is never shipped to the browser.
-function devAiProxy(env: Record<string, string>): PluginOption {
-  const rawKey = (env.OPENROUTER_API_KEY || env.VITE_OPENROUTER_API_KEY || '').trim()
+// Dev-only bridge: run the serverless functions in /api under `npm run dev`
+// exactly like Vercel does in production. It dynamically imports the matching
+// api/*.js handler and gives it a minimal Vercel-style (req,res).
+function apiDevBridge(): PluginOption {
   return {
-    name: 'dev-ai-proxy',
+    name: 'api-dev-bridge',
     configureServer(server) {
-      // Printed in the terminal running `npm run dev` so you can see if the key loaded.
-      console.log(
-        rawKey
-          ? '\x1b[32m[ai] OPENROUTER_API_KEY loaded — assistant is ready.\x1b[0m'
-          : '\x1b[33m[ai] OPENROUTER_API_KEY is MISSING. Add it to .env (project root) and restart `npm run dev`.\x1b[0m',
-      )
-      server.middlewares.use('/api/ai', (req, res) => {
-        res.setHeader('content-type', 'application/json')
-        const key = /^[0-9a-f]{64}$/i.test(rawKey) ? `sk-or-v1-${rawKey}` : rawKey
-        // Health check: open http://localhost:5174/api/ai in a browser.
-        if (req.method === 'GET') {
-          res.statusCode = 200
-          res.end(JSON.stringify({ ok: true, configured: Boolean(key) }))
-          return
-        }
-        if (req.method !== 'POST') {
-          res.statusCode = 405
-          res.end(JSON.stringify({ error: { message: 'Method not allowed' } }))
-          return
-        }
-        if (!key) {
-          res.statusCode = 503
-          res.end(JSON.stringify({ error: { message: 'AI is not configured on the server yet.' } }))
-          return
-        }
-        let data = ''
-        req.on('data', (c) => (data += c))
-        req.on('end', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      server.middlewares.use(async (req: any, res: any, next: any) => {
+        if (!req.url || !req.url.startsWith('/api/')) return next()
+        const clean = req.url.split('?')[0]
+        const file = path.join(process.cwd(), clean) + '.js'
+        if (!fs.existsSync(file)) return next()
+
+        const qIndex = req.url.indexOf('?')
+        req.query = Object.fromEntries(
+          new URLSearchParams(qIndex >= 0 ? req.url.slice(qIndex + 1) : ''),
+        )
+
+        if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method || '')) {
+          const chunks: Buffer[] = []
+          for await (const c of req) chunks.push(c as Buffer)
+          const raw = Buffer.concat(chunks).toString('utf8')
           try {
-            const body = JSON.parse(data || '{}')
-            const up = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${key}`,
-                'X-Title': 'CodeOrigin.AI HR Console',
-              },
-              body: JSON.stringify({
-                model: body.model || 'openai/gpt-4o-mini',
-                messages: body.messages || [],
-                temperature: 0.3,
-              }),
-            })
-            res.statusCode = up.status
-            res.end(await up.text())
+            req.body = raw ? JSON.parse(raw) : {}
           } catch {
-            res.statusCode = 500
-            res.end(JSON.stringify({ error: { message: 'AI request failed.' } }))
+            req.body = {}
           }
-        })
+        }
+
+        res.status = (code: number) => {
+          res.statusCode = code
+          return res
+        }
+        res.json = (obj: unknown) => {
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(obj))
+        }
+
+        try {
+          const mod = await import(pathToFileURL(file).href + '?t=' + Date.now())
+          await mod.default(req, res)
+        } catch (e) {
+          res.statusCode = 500
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify({ error: String((e as Error)?.message || e) }))
+        }
       })
     },
   }
 }
 
 export default defineConfig(({ mode }) => {
+  // Load .env and expose the vars to the dev API handlers via process.env
+  // (they read process.env, not import.meta.env).
   const env = loadEnv(mode, process.cwd(), '')
+  for (const k of Object.keys(env)) {
+    if (process.env[k] === undefined) process.env[k] = env[k]
+  }
   return {
-    plugins: [react(), devAiProxy(env)],
+    plugins: [react(), apiDevBridge()],
     server: { host: true },
   }
 })

@@ -82,7 +82,10 @@ export default function PersonForm({
     // simulate async save for nice UX; swap for API call later
     await new Promise((r) => setTimeout(r, 650))
     // default the username to the work email when left blank
-    onSubmit({ ...form, username: form.username.trim() || form.email.trim() })
+    onSubmit({
+      ...form,
+      username: (form.username || '').trim() || form.email.trim(),
+    })
   }
 
   const field = (name: string) =>
@@ -288,7 +291,7 @@ export default function PersonForm({
             <label className="label">Username</label>
             <input
               className="input"
-              value={form.username}
+              value={form.username || ''}
               onChange={(e) => set('username', e.target.value)}
               placeholder="defaults to work email"
             />
@@ -298,7 +301,7 @@ export default function PersonForm({
             <div className="flex gap-2">
               <input
                 className={field('password')}
-                value={form.password}
+                value={form.password || ''}
                 onChange={(e) => set('password', e.target.value)}
                 placeholder="min 6 characters"
               />

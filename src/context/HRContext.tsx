@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,221 +16,142 @@ import type {
   Person,
   Session,
 } from '../types'
-import {
-  randomColor,
-  seedAnnouncements,
-  seedLeaves,
-  seedPeople,
-} from '../data/mockData'
-
-const STORAGE_KEY = 'codeorigin.hr.people.v2'
-const SESSION_KEY = 'codeorigin.hr.session.v2'
-const LEAVES_KEY = 'codeorigin.hr.leaves.v1'
-const ANN_KEY = 'codeorigin.hr.ann.v1'
-
-/** Built-in HR administrator account (demo only). */
-export const HR_ACCOUNT = {
-  email: 'hr@codeorigin.ai',
-  password: 'admin123',
-  name: 'HR Admin',
-}
+import { api, getToken, setToken } from '../lib/api'
 
 interface HRContextValue {
   people: Person[]
-  addPerson: (data: NewPerson) => Person
-  updatePerson: (id: string, data: Partial<Person>) => void
-  setCredentials: (id: string, username: string, password: string) => void
-  removePerson: (id: string) => void
-  getPerson: (id: string) => Person | undefined
   leaves: Leave[]
-  addLeave: (data: NewLeave) => Leave
-  updateLeave: (id: string, data: Partial<Leave>) => void
-  removeLeave: (id: string) => void
   announcements: Announcement[]
-  addAnnouncement: (data: NewAnnouncement) => void
-  removeAnnouncement: (id: string) => void
+  loading: boolean
   session: Session | null
   isHR: boolean
-  /** Returns an error string on failure, or null on success. */
-  login: (role: 'hr' | 'employee', identifier: string, password: string) => string | null
+  getPerson: (id: string) => Person | undefined
+  login: (username: string, password: string) => Promise<{ error?: string; role?: string }>
   logout: () => void
-  resetData: () => void
+  reload: () => Promise<void>
+  resetData: () => Promise<void>
+  addPerson: (data: NewPerson) => Promise<Person>
+  updatePerson: (id: string, data: Partial<Person>) => Promise<void>
+  setCredentials: (id: string, username: string, password: string) => Promise<void>
+  removePerson: (id: string) => Promise<void>
+  addLeave: (data: NewLeave) => Promise<Leave>
+  updateLeave: (id: string, data: Partial<Leave>) => Promise<void>
+  removeLeave: (id: string) => Promise<void>
+  addAnnouncement: (data: NewAnnouncement) => Promise<void>
+  removeAnnouncement: (id: string) => Promise<void>
 }
 
 const HRContext = createContext<HRContextValue | null>(null)
 
-function load(): Person[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as Person[]
-  } catch {
-    /* ignore */
+function toSession(user: { id: string; role: string; name: string }): Session {
+  return {
+    role: user.role as Session['role'],
+    name: user.name,
+    personId: user.role === 'employee' ? user.id : undefined,
   }
-  return seedPeople
-}
-
-function loadSession(): Session | null {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY)
-    if (raw) return JSON.parse(raw) as Session
-  } catch {
-    /* ignore */
-  }
-  return null
-}
-
-function loadLeaves(): Leave[] {
-  try {
-    const raw = localStorage.getItem(LEAVES_KEY)
-    if (raw) return JSON.parse(raw) as Leave[]
-  } catch {
-    /* ignore */
-  }
-  return seedLeaves
-}
-
-function nextLeaveId(leaves: Leave[]) {
-  const nums = leaves
-    .map((l) => parseInt(l.id.replace('L-', ''), 10))
-    .filter((n) => !Number.isNaN(n))
-  return `L-${(nums.length ? Math.max(...nums) : 5000) + 1}`
-}
-
-function loadAnnouncements(): Announcement[] {
-  try {
-    const raw = localStorage.getItem(ANN_KEY)
-    if (raw) return JSON.parse(raw) as Announcement[]
-  } catch {
-    /* ignore */
-  }
-  return seedAnnouncements
-}
-
-function nextId(people: Person[], role: Person['role']) {
-  const prefix = role === 'employee' ? 'E-' : 'I-'
-  const base = role === 'employee' ? 1000 : 2000
-  const nums = people
-    .filter((p) => p.id.startsWith(prefix))
-    .map((p) => parseInt(p.id.slice(prefix.length), 10))
-    .filter((n) => !Number.isNaN(n))
-  const max = nums.length ? Math.max(...nums) : base
-  return `${prefix}${max + 1}`
 }
 
 export function HRProvider({ children }: { children: ReactNode }) {
-  const [people, setPeople] = useState<Person[]>(load)
-  const [session, setSession] = useState<Session | null>(loadSession)
-  const [leaves, setLeaves] = useState<Leave[]>(loadLeaves)
-  const [announcements, setAnnouncements] =
-    useState<Announcement[]>(loadAnnouncements)
+  const [session, setSession] = useState<Session | null>(null)
+  const [people, setPeople] = useState<Person[]>([])
+  const [leaves, setLeaves] = useState<Leave[]>([])
+  const [announcements, setAnnouncements] = useState<Announcement[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const loadAll = useCallback(async () => {
+    const [p, l, a] = await Promise.all([api.people(), api.leaves(), api.anns()])
+    setPeople(p as Person[])
+    setLeaves(l as Leave[])
+    setAnnouncements(a as Announcement[])
+  }, [])
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(people))
-  }, [people])
+    ;(async () => {
+      if (getToken()) {
+        try {
+          const { user } = await api.me()
+          setSession(toSession(user))
+          await loadAll()
+        } catch {
+          setToken('')
+          setSession(null)
+        }
+      }
+      setLoading(false)
+    })()
+  }, [loadAll])
 
-  useEffect(() => {
-    localStorage.setItem(LEAVES_KEY, JSON.stringify(leaves))
-  }, [leaves])
-
-  useEffect(() => {
-    localStorage.setItem(ANN_KEY, JSON.stringify(announcements))
-  }, [announcements])
-
-  useEffect(() => {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
-    else localStorage.removeItem(SESSION_KEY)
-  }, [session])
-
-  const value = useMemo<HRContextValue>(() => {
-    return {
+  const value = useMemo<HRContextValue>(
+    () => ({
       people,
-      addPerson: (data) => {
-        const person: Person = {
-          ...data,
-          id: nextId(people, data.role),
-          avatarColor: randomColor(),
-          createdAt: new Date().toISOString(),
-        }
-        setPeople((prev) => [person, ...prev])
-        return person
-      },
-      updatePerson: (id, data) =>
-        setPeople((prev) =>
-          prev.map((p) => (p.id === id ? { ...p, ...data } : p)),
-        ),
-      setCredentials: (id, username, password) =>
-        setPeople((prev) =>
-          prev.map((p) => (p.id === id ? { ...p, username, password } : p)),
-        ),
-      removePerson: (id) =>
-        setPeople((prev) => prev.filter((p) => p.id !== id)),
-      getPerson: (id) => people.find((p) => p.id === id),
       leaves,
-      addLeave: (data) => {
-        const leave: Leave = {
-          ...data,
-          id: nextLeaveId(leaves),
-          createdAt: new Date().toISOString(),
-        }
-        setLeaves((prev) => [leave, ...prev])
-        return leave
-      },
-      updateLeave: (id, data) =>
-        setLeaves((prev) =>
-          prev.map((l) => (l.id === id ? { ...l, ...data } : l)),
-        ),
-      removeLeave: (id) => setLeaves((prev) => prev.filter((l) => l.id !== id)),
       announcements,
-      addAnnouncement: (data) =>
-        setAnnouncements((prev) => [
-          {
-            ...data,
-            id: `A-${Date.now()}`,
-            author: session?.name ?? 'HR Admin',
-            createdAt: new Date().toISOString(),
-          },
-          ...prev,
-        ]),
-      removeAnnouncement: (id) =>
-        setAnnouncements((prev) => prev.filter((a) => a.id !== id)),
+      loading,
       session,
       isHR: session?.role === 'hr',
-      login: (role, identifier, password) => {
-        const id = identifier.trim().toLowerCase()
-        if (role === 'hr') {
-          if (
-            id === HR_ACCOUNT.email.toLowerCase() &&
-            password === HR_ACCOUNT.password
-          ) {
-            setSession({ role: 'hr', name: HR_ACCOUNT.name, email: HR_ACCOUNT.email })
-            return null
-          }
-          return 'Invalid HR email or password.'
+      getPerson: (id) => people.find((p) => p.id === id),
+      login: async (username, password) => {
+        try {
+          const { token, user } = await api.login(username, password)
+          setToken(token)
+          setSession(toSession(user))
+          // super admins manage HR only; others load the HR/employee data
+          if (user.role !== 'super_admin') await loadAll()
+          return { role: user.role }
+        } catch (e) {
+          return { error: e instanceof Error ? e.message : 'Login failed' }
         }
-        // employee / intern login by username (or email) + password
-        const match = people.find(
-          (p) =>
-            (p.username?.toLowerCase() === id ||
-              p.email.toLowerCase() === id) &&
-            p.password === password,
-        )
-        if (!match) return 'Invalid username or password.'
-        setSession({
-          role: 'employee',
-          name: `${match.firstName} ${match.lastName}`,
-          email: match.email,
-          personId: match.id,
-        })
-        return null
       },
-      logout: () => setSession(null),
-      resetData: () => {
-        setPeople(seedPeople)
-        setLeaves(seedLeaves)
-        setAnnouncements(seedAnnouncements)
+      logout: () => {
+        setToken('')
+        setSession(null)
+        setPeople([])
+        setLeaves([])
+        setAnnouncements([])
       },
-    }
-  }, [people, session, leaves, announcements])
+      reload: loadAll,
+      resetData: loadAll,
+      addPerson: async (data) => {
+        const p = (await api.createPerson(data)) as unknown as Person
+        await loadAll()
+        return p
+      },
+      updatePerson: async (id, data) => {
+        await api.updatePerson(id, data)
+        await loadAll()
+      },
+      setCredentials: async (id, username, password) => {
+        await api.updatePerson(id, { username, password })
+        await loadAll()
+      },
+      removePerson: async (id) => {
+        await api.deletePerson(id)
+        await loadAll()
+      },
+      addLeave: async (data) => {
+        const l = (await api.createLeave(data)) as unknown as Leave
+        await loadAll()
+        return l
+      },
+      updateLeave: async (id, data) => {
+        await api.updateLeave(id, data)
+        await loadAll()
+      },
+      removeLeave: async (id) => {
+        await api.deleteLeave(id)
+        await loadAll()
+      },
+      addAnnouncement: async (data) => {
+        await api.createAnn(data)
+        await loadAll()
+      },
+      removeAnnouncement: async (id) => {
+        await api.deleteAnn(id)
+        await loadAll()
+      },
+    }),
+    [people, leaves, announcements, loading, session, loadAll],
+  )
 
   return <HRContext.Provider value={value}>{children}</HRContext.Provider>
 }

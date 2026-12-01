@@ -212,10 +212,14 @@ export default function Leaves() {
           mode="hr"
           people={people}
           onCancel={() => setOpen(false)}
-          onSubmit={(data) => {
-            const l = addLeave(data)
-            setOpen(false)
-            setToast(`Leave marked for ${nameOf(l.personId)}`)
+          onSubmit={async (data) => {
+            try {
+              const l = await addLeave(data)
+              setOpen(false)
+              setToast(`Leave marked for ${nameOf(l.personId)}`)
+            } catch (e) {
+              setToast(e instanceof Error ? e.message : 'Failed to mark leave')
+            }
           }}
         />
       </Modal>

@@ -1,50 +1,36 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, Loader2, Lock, Mail, ShieldCheck, User, Shield } from 'lucide-react'
+import { ArrowRight, Loader2, Lock, User, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '../components/Logo'
 import { useHR } from '../context/HRContext'
-
-type Tab = 'hr' | 'employee'
-
-const DEMO = {
-  hr: { id: 'hr@codeorigin.ai', pw: 'admin123' },
-  employee: { id: 'aarav.sharma@codeorigin.ai', pw: 'welcome123' },
-}
 
 export default function Login() {
   const { login } = useHR()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('hr')
-  const [id, setId] = useState(DEMO.hr.id)
-  const [pw, setPw] = useState(DEMO.hr.pw)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-
-  function switchTab(t: Tab) {
-    setTab(t)
-    setId(DEMO[t].id)
-    setPw(DEMO[t].pw)
-    setError('')
-  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
-    await new Promise((r) => setTimeout(r, 650))
-    const err = login(tab, id, pw)
+    const r = await login(username.trim(), password)
     setLoading(false)
-    if (err) {
-      setError(err)
+    if (r.error) {
+      setError(r.error)
       return
     }
-    navigate(tab === 'hr' ? '/' : '/home', { replace: true })
+    navigate(
+      r.role === 'employee' ? '/home' : r.role === 'super_admin' ? '/admin' : '/',
+      { replace: true },
+    )
   }
 
   return (
     <div className="relative grid min-h-[100dvh] lg:grid-cols-2">
-      {/* Left: brand panel */}
       <div className="relative hidden overflow-hidden bg-ink-900 lg:block">
         <div className="absolute inset-0 bg-grid bg-[length:28px_28px] opacity-30" />
         <motion.div
@@ -77,36 +63,16 @@ export default function Login() {
               transition={{ delay: 0.2 }}
               className="mt-4 text-slate-400"
             >
-              HR manages every employee and intern — accounts, access and records —
-              from one calm, fast console. Employees sign in to view their own
-              profile.
+              Sign in with the username and password your HR team created for you.
             </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="mt-8 flex flex-wrap gap-3"
-            >
-              {['Role-based access', 'HR-managed logins', 'Live stats', 'Secure'].map(
-                (t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300"
-                  >
-                    {t}
-                  </span>
-                ),
-              )}
-            </motion.div>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck size={14} />
-            CodeOrigin.AI © 2026 · Internal access only
+            CodeOrigin.AI © 2026 · Secure access
           </div>
         </div>
       </div>
 
-      {/* Right: form */}
       <div className="flex items-center justify-center bg-slate-50 p-6">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -117,61 +83,23 @@ export default function Login() {
           <div className="mb-8 lg:hidden">
             <BrandLogo height={52} />
           </div>
+          <h2 className="text-2xl font-bold text-slate-900">Sign in</h2>
+          <p className="mt-1 text-sm text-slate-500">Welcome to the HR console.</p>
 
-          <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Choose how you want to sign in.
-          </p>
-
-          {/* Role tabs */}
-          <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
-            {(
-              [
-                { k: 'hr', label: 'HR / Admin', icon: Shield },
-                { k: 'employee', label: 'Employee', icon: User },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.k}
-                type="button"
-                onClick={() => switchTab(t.k)}
-                className={`relative flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                  tab === t.k ? 'text-white' : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                {tab === t.k && (
-                  <motion.span
-                    layoutId="tab-active"
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 shadow"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                  />
-                )}
-                <t.icon size={15} className="relative z-10" />
-                <span className="relative z-10">{t.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form onSubmit={submit} className="mt-8 space-y-4">
             <div>
-              <label className="label">
-                {tab === 'hr' ? 'Work email' : 'Username or email'}
-              </label>
+              <label className="label">Username</label>
               <div className="relative">
-                {tab === 'hr' ? (
-                  <Mail size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                ) : (
-                  <User size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                )}
+                <User size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   className="input pl-10"
-                  value={id}
-                  onChange={(e) => setId(e.target.value)}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
+                  placeholder="your username or email"
                 />
               </div>
             </div>
-
             <div>
               <label className="label">Password</label>
               <div className="relative">
@@ -179,9 +107,10 @@ export default function Login() {
                 <input
                   type="password"
                   className="input pl-10"
-                  value={pw}
-                  onChange={(e) => setPw(e.target.value)}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
+                  placeholder="••••••••"
                 />
               </div>
             </div>
@@ -201,7 +130,7 @@ export default function Login() {
 
             <motion.button
               type="submit"
-              disabled={loading}
+              disabled={loading || !username.trim() || !password}
               whileTap={{ scale: 0.98 }}
               className="btn-primary w-full"
             >
@@ -211,19 +140,11 @@ export default function Login() {
                 </>
               ) : (
                 <>
-                  Sign in as {tab === 'hr' ? 'HR' : 'employee'}{' '}
-                  <ArrowRight size={18} />
+                  Sign in <ArrowRight size={18} />
                 </>
               )}
             </motion.button>
           </form>
-
-          <div className="mt-6 rounded-xl bg-brand-50 px-4 py-3 text-center text-xs leading-relaxed text-brand-700">
-            Demo credentials are prefilled.{' '}
-            {tab === 'hr'
-              ? 'HR has full control.'
-              : 'Employees see only their own profile.'}
-          </div>
         </motion.div>
       </div>
     </div>

@@ -25,9 +25,10 @@ export interface Person {
   status: Status
   startDate: string // ISO date
   avatarColor: string
-  // login credentials (managed by HR). Demo only — a real backend must hash.
-  username: string
-  password: string
+  // login credentials (managed by HR). The API hashes the password server-side
+  // and never returns it, so `password` is only set when creating/updating.
+  username?: string
+  password?: string
   // employee-only
   employmentType?: 'full_time' | 'part_time' | 'contract'
   salary?: number
@@ -42,11 +43,10 @@ export interface Person {
 
 export type NewPerson = Omit<Person, 'id' | 'createdAt' | 'avatarColor'>
 
-/** The signed-in user. HR is an admin; an employee only sees themselves. */
+/** The signed-in user. */
 export interface Session {
-  role: 'hr' | 'employee'
+  role: 'super_admin' | 'hr' | 'employee'
   name: string
-  email: string
   personId?: string // set when role === 'employee'
 }
 

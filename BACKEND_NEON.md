@@ -1,75 +1,74 @@
-# Neon (Postgres) backend — setup
+# Live backend (Neon Postgres) — setup & how it works
 
-The code for a Neon backend is already wired for this app's architecture
-(Vite SPA + Vercel serverless functions). Run the steps below **on your own
-machine / Vercel** — they need internet, which the build sandbox does not have.
+The app is now **fully backend-driven**. There is no dummy/seed data — every
+record (users, people, leaves, announcements) lives in Postgres and is created
+through the app. Auth is server-side with hashed passwords and signed tokens.
 
-## What's included
-- Driver: **`@neondatabase/serverless`** (added to `package.json`) — the correct
-  driver for serverless/edge functions.
-- `db/schema.sql` — tables for `people`, `leaves`, `announcements`.
-- `api/_db.js` — shared Neon client; reads `DATABASE_URL` (or `POSTGRES_URL`).
-- `api/health-db.js` — `GET /api/health-db` connectivity proof.
-- `api/people.js` — first wired service (`GET` list, `POST` create).
+## Roles & flow
+1. **Super Admin** — hidden login at **`/admin`**. Created automatically from
+   `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` on first login.
+   Defaults: username `codeorigin@1234raghuaadvik`, password `raghuaadvik`.
+   → Super Admin creates **HR** accounts (username + password).
+2. **HR** — signs in at `/login`, manages employees/interns, leaves,
+   announcements. HR creates each **employee** with a username + password.
+3. **Employee** — signs in at `/login` with the credentials HR gave them; sees
+   their own home, profile and time-off.
 
-## 1. Install the Neon CLI
+## API routes (serverless, under /api)
+- `POST /api/auth/login`, `GET /api/auth/me`
+- `GET/POST/DELETE /api/admin/hr`  (super admin only)
+- `GET/POST/PATCH/DELETE /api/people`
+- `GET/POST/PATCH/DELETE /api/leaves`
+- `GET/POST/DELETE /api/announcements`
+- `GET /api/health-db`  (connection check)
+Driver: **`@neondatabase/serverless`**. Tables auto-create on first request.
+
+## Setup (on a machine with internet)
+1. Put real values in `.env` (see `.env.example`). **Replace
+   `YOUR_NEW_PASSWORD`** in `DATABASE_URL` with the real Neon password.
+2. Provision / pull env (optional if you already have DATABASE_URL):
+   ```bash
+   npm i -g neon@latest
+   neon init -y --org-id org-lucky-heart-29927014 \
+     --project-id purple-wildflower-50746365 --branch production --services postgres
+   neon deploy
+   ```
+3. Install + build:
+   ```bash
+   npm install
+   npm run build        # must pass
+   ```
+4. Run with the API working locally (the Vite dev server now also serves /api):
+   ```bash
+   npm run dev          # http://localhost:5174  (and your LAN IP for mobile)
+   ```
+
+## Prove it works (end to end)
 ```bash
-npm i -g neon@latest      # if this fails, prefix commands with: npx neon@latest
-```
-If a browser sign-in opens, complete it there. If it times out, run `neon login`
-and retry.
+# 1) DB connects:
+curl http://localhost:5174/api/health-db
+#    -> {"ok":true,"now":"...","tables":["announcements","leaves","people","users"]}
 
-## 2. Init + deploy (in the project root)
-```bash
-neon init -y --org-id org-lucky-heart-29927014 \
-  --project-id purple-wildflower-50746365 \
-  --branch production --services postgres
-
-neon deploy
-```
-`neon deploy` provisions Postgres and writes the connection string into
-`.env.local` (or `.env`). Make sure the variable is named `DATABASE_URL`
-(the code also accepts `POSTGRES_URL`).
-
-## 3. Install deps + create the tables
-```bash
-npm install
-neon sql -f db/schema.sql     # or paste db/schema.sql into the Neon SQL editor
-```
-
-## 4. Build (proves it compiles)
-```bash
-npm run build
-```
-
-## 5. Prove the services work end to end
-```bash
-# locally with the Vercel dev runtime (serves /api functions):
-npx vercel dev
-# then, in another terminal:
-curl http://localhost:3000/api/health-db      # -> {"ok":true,"now":...,"tables":[...]}
-curl http://localhost:3000/api/people         # -> []  (empty until you add people)
-curl -X POST http://localhost:3000/api/people \
+# 2) Super admin login (also seeds the super admin on first call):
+curl -X POST http://localhost:5174/api/auth/login \
   -H 'content-type: application/json' \
-  -d '{"role":"employee","firstName":"Test","lastName":"User","email":"test@codeorigin.ai"}'
-curl http://localhost:3000/api/people         # -> [ the created person ]
+  -d '{"username":"codeorigin@1234raghuaadvik","password":"raghuaadvik"}'
+#    -> {"token":"...","user":{"role":"super_admin",...}}
 ```
-> Plain `npm run dev` (Vite) does NOT run `/api/*.js` functions — use
-> `vercel dev` (or deploy to Vercel) to exercise the database routes.
+Then in the browser:
+- Open **`/admin`** → log in as super admin → **create an HR** account.
+- Open **`/login`** → sign in as that HR → **register an employee** (set their
+  username + password).
+- Open **`/login`** in another browser/phone → sign in as that employee → you
+  see your Home/Profile. All of it is saved in Neon.
 
-## 6. Deploy to Vercel
-- Import the repo on vercel.com.
-- Add the env var from `neon deploy` (`DATABASE_URL`) in
-  Project → Settings → Environment Variables (and `OPENROUTER_API_KEY` for AI).
-- Redeploy, then open `https://<your-app>/api/health-db` to confirm `ok:true`.
+## Deploy to Vercel
+- Import the repo. Add env vars in Settings → Environment Variables:
+  `DATABASE_URL`, `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD`,
+  `OPENROUTER_API_KEY` (and optionally `AUTH_SECRET`).
+- Redeploy. Verify `https://<app>/api/health-db` → `ok:true`.
 
-## Next: move the UI off localStorage
-`src/context/HRContext.tsx` currently persists to `localStorage`. To use the DB,
-replace its load/save with `fetch('/api/people')` etc. (routes for `leaves` and
-`announcements` follow the same pattern as `api/people.js`). Tell me once the DB
-is provisioned and I'll wire the context + remaining routes.
-
-## Security note
-`db/schema.sql` stores `password` in plain text to match the current demo. Before
-production, hash passwords (e.g. bcrypt in an `/api/auth` route) and stop sending
-them to the client.
+## Security notes
+- Passwords are hashed with scrypt; the API never returns them.
+- Set a strong `AUTH_SECRET` in production.
+- Rotate the OpenRouter key (it was shared) and set a spend limit.

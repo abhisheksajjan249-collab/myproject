@@ -13,8 +13,6 @@ import {
   UserCog,
   Wallet,
   KeyRound,
-  Eye,
-  EyeOff,
   RefreshCw,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -37,7 +35,6 @@ export default function PersonDetail() {
   const navigate = useNavigate()
   const { getPerson, updatePerson, removePerson, setCredentials } = useHR()
   const [confirm, setConfirm] = useState(false)
-  const [showPw, setShowPw] = useState(false)
   const [editCreds, setEditCreds] = useState(false)
   const [uName, setUName] = useState('')
   const [pwd, setPwd] = useState('')
@@ -262,26 +259,15 @@ export default function PersonDetail() {
                 </div>
                 <div>
                   <p className="label">Password</p>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-slate-800">
-                      {showPw
-                        ? person.password || '—'
-                        : '•'.repeat((person.password || '').length || 8)}
-                    </span>
-                    <button
-                      onClick={() => setShowPw((s) => !s)}
-                      className="text-slate-400 transition hover:text-slate-700"
-                      title={showPw ? 'Hide' : 'Show'}
-                    >
-                      {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
+                  <p className="font-medium text-slate-500">
+                    Hidden for security — use “Reset / edit” to set a new one.
+                  </p>
                 </div>
               </div>
             )}
             <p className="mt-3 text-xs text-slate-400">
               The {person.role} signs in from the <b>Employee</b> tab with these.
-              Demo stores them in plain text — a real backend must hash passwords.
+              Passwords are stored hashed on the server and never shown here.
             </p>
           </div>
 

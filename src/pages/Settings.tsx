@@ -28,7 +28,7 @@ export default function Settings() {
           <div>
             <h2 className="font-bold text-slate-900">Account</h2>
             <p className="text-sm text-slate-500">
-              Signed in as {session?.name} ({session?.email})
+              Signed in as {session?.name}
             </p>
           </div>
         </div>
@@ -47,25 +47,24 @@ export default function Settings() {
           <div>
             <h2 className="font-bold text-slate-900">Data</h2>
             <p className="text-sm text-slate-500">
-              {people.length} records stored locally in this browser
+              {people.length} people loaded from the database
             </p>
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-          This is the frontend layer. All data lives in your browser's
-          localStorage until a backend API is connected. Resetting restores the
-          original sample records.
+        <div className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
+          Connected to the live Postgres database. Changes are saved on the
+          server and shared across all devices.
         </div>
 
         <button
-          onClick={() => {
-            resetData()
-            setToast('Sample data restored')
+          onClick={async () => {
+            await resetData()
+            setToast('Reloaded from database')
           }}
           className="btn-ghost mt-5"
         >
-          <RotateCcw size={16} /> Reset to sample data
+          <RotateCcw size={16} /> Reload from database
         </button>
       </motion.div>
 

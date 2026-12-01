@@ -47,10 +47,14 @@ export default function DirectoryView({ role }: { role: Role }) {
   const label = role === 'employee' ? 'Employees' : 'Interns'
   const singular = role === 'employee' ? 'employee' : 'intern'
 
-  function handleSubmit(data: NewPerson) {
-    const p = addPerson(data)
-    setOpen(false)
-    setToast(`${p.firstName} ${p.lastName} registered as ${p.id}`)
+  async function handleSubmit(data: NewPerson) {
+    try {
+      const p = await addPerson(data)
+      setOpen(false)
+      setToast(`${p.firstName} ${p.lastName} registered as ${p.id}`)
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'Failed to register')
+    }
   }
 
   return (
