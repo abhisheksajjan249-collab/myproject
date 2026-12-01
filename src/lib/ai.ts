@@ -54,9 +54,12 @@ export async function askAI(
     } catch {
       /* response was not JSON */
     }
-    if (res.status === 401 || res.status === 503) {
+    if (res.status === 503) {
       msg =
-        'CodeOrigin Intelligence is not configured yet. Please contact your administrator.'
+        'AI key not found on the server. Add OPENROUTER_API_KEY to .env and restart `npm run dev` (local), or to your Vercel env vars and redeploy.'
+    } else if (res.status === 401) {
+      msg =
+        'The AI key was rejected. Use a valid OpenRouter key (sk-or-v1-...) in OPENROUTER_API_KEY.'
     }
     throw new Error(msg)
   }

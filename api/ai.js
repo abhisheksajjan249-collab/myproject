@@ -6,14 +6,20 @@
 // (Vercel: Project → Settings → Environment Variables, then redeploy.)
 
 export default async function handler(req, res) {
+  const raw = (process.env.OPENROUTER_API_KEY || '').trim()
+  // Accept a bare 64-hex key by restoring the sk-or-v1- prefix.
+  const key = /^[0-9a-f]{64}$/i.test(raw) ? `sk-or-v1-${raw}` : raw
+
+  // Health check: open https://<your-app>/api/ai in a browser to verify setup.
+  if (req.method === 'GET') {
+    res.status(200).json({ ok: true, configured: Boolean(key) })
+    return
+  }
   if (req.method !== 'POST') {
     res.status(405).json({ error: { message: 'Method not allowed' } })
     return
   }
 
-  const raw = (process.env.OPENROUTER_API_KEY || '').trim()
-  // Accept a bare 64-hex key by restoring the sk-or-v1- prefix.
-  const key = /^[0-9a-f]{64}$/i.test(raw) ? `sk-or-v1-${raw}` : raw
   if (!key) {
     res.status(503).json({
       error: { message: 'AI is not configured on the server yet.' },
