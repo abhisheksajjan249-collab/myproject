@@ -1,42 +1,42 @@
-import { useState } from "react";
-import { Search, Loader2, Sparkles, Wand2 } from "lucide-react";
-import { api } from "../../lib/api";
-import type { SearchResponse } from "../../types";
-import Avatar from "../Avatar";
-import StatusBadge from "../StatusBadge";
-import { formatDate } from "../../lib/format";
-import { IntelCard } from "./shared";
+import { useState } from 'react'
+import { Search, Loader2, Sparkles, Wand2 } from 'lucide-react'
+import { api } from '../../lib/api'
+import type { SearchResponse } from '../../types'
+import Avatar from '../Avatar'
+import StatusBadge from '../StatusBadge'
+import { formatDate } from '../../lib/format'
+import { IntelCard } from './shared'
 
 const EXAMPLES = [
-  "Show all employees in Engineering",
-  "Find employees who joined in November 2026",
-  "Show all interns",
-  "Find employees working in Bengaluru",
-  "Employees whose designation is Software Engineer",
-];
+  'Show all employees in Engineering',
+  'Find employees who joined in November 2026',
+  'Show all interns',
+  'Find employees working in Bengaluru',
+  'Employees whose designation is Software Engineer',
+]
 
 export default function EmployeeSearch() {
-  const [query, setQuery] = useState("");
-  const [res, setRes] = useState<SearchResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [query, setQuery] = useState('')
+  const [res, setRes] = useState<SearchResponse | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   async function run(q: string) {
-    const text = q.trim();
-    if (!text || loading) return;
-    setLoading(true);
-    setError("");
+    const text = q.trim()
+    if (!text || loading) return
+    setLoading(true)
+    setError('')
     try {
-      setRes(await api.search(text));
+      setRes(await api.search(text))
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Search failed.");
-      setRes(null);
+      setError(e instanceof Error ? e.message : 'Search failed.')
+      setRes(null)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
   }
 
-  const activeFilters = res ? Object.entries(res.filters) : [];
+  const activeFilters = res ? Object.entries(res.filters) : []
 
   return (
     <IntelCard
@@ -46,8 +46,8 @@ export default function EmployeeSearch() {
     >
       <form
         onSubmit={(e) => {
-          e.preventDefault();
-          run(query);
+          e.preventDefault()
+          run(query)
         }}
         className="flex flex-col gap-2 sm:flex-row"
       >
@@ -83,8 +83,8 @@ export default function EmployeeSearch() {
             <button
               key={ex}
               onClick={() => {
-                setQuery(ex);
-                run(ex);
+                setQuery(ex)
+                run(ex)
               }}
               className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
             >
@@ -104,9 +104,9 @@ export default function EmployeeSearch() {
         <div className="mt-5">
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <span className="font-semibold text-slate-900">
-              {res.count} result{res.count === 1 ? "" : "s"}
+              {res.count} result{res.count === 1 ? '' : 's'}
             </span>
-            {res.source === "ai" && (
+            {res.source === 'ai' && (
               <span className="chip bg-brand-50 text-brand-700">
                 <Sparkles size={12} /> AI-interpreted
               </span>
@@ -141,22 +141,22 @@ export default function EmployeeSearch() {
                         {p.firstName} {p.lastName}
                       </p>
                       <p className="truncate text-xs text-slate-500">
-                        {p.position || "—"} · {p.department || "—"}
-                        {p.location ? ` · ${p.location}` : ""}
+                        {p.position || '—'} · {p.department || '—'}
+                        {p.location ? ` · ${p.location}` : ''}
                       </p>
                     </div>
                     <span
                       className={`chip ${
-                        p.role === "employee"
-                          ? "bg-brand-50 text-brand-700"
-                          : "bg-sky-50 text-sky-600"
+                        p.role === 'employee'
+                          ? 'bg-brand-50 text-brand-700'
+                          : 'bg-sky-50 text-sky-600'
                       }`}
                     >
-                      {p.role === "employee" ? "Employee" : "Intern"}
+                      {p.role === 'employee' ? 'Employee' : 'Intern'}
                     </span>
                     <StatusBadge status={p.status} />
                     <span className="hidden text-xs text-slate-400 sm:block">
-                      joined {p.startDate ? formatDate(p.startDate) : "—"}
+                      joined {p.startDate ? formatDate(p.startDate) : '—'}
                     </span>
                   </div>
                 ))}
@@ -166,5 +166,5 @@ export default function EmployeeSearch() {
         </div>
       )}
     </IntelCard>
-  );
+  )
 }

@@ -1,41 +1,41 @@
-import { useCallback, useEffect, useState } from "react";
-import { Clock, RefreshCw, AlarmClock, Users } from "lucide-react";
-import { api } from "../../lib/api";
+import { useCallback, useEffect, useState } from 'react'
+import { Clock, RefreshCw, AlarmClock, Users } from 'lucide-react'
+import { api } from '../../lib/api'
 import type {
   PendingInsights as PendingData,
   InsightsResponse,
-} from "../../types";
-import { LEAVE_TYPE_META } from "../../lib/leave";
-import { formatDate } from "../../lib/format";
-import { IntelCard, AiNarrative, Metric, Bars } from "./shared";
+} from '../../types'
+import { LEAVE_TYPE_META } from '../../lib/leave'
+import { formatDate } from '../../lib/format'
+import { IntelCard, AiNarrative, Metric, Bars } from './shared'
 
 export default function PendingInsights() {
-  const [data, setData] = useState<InsightsResponse<PendingData> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [data, setData] = useState<InsightsResponse<PendingData> | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+    setLoading(true)
+    setError('')
     try {
-      setData(await api.insights<PendingData>("pending"));
+      setData(await api.insights<PendingData>('pending'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load insights.");
+      setError(e instanceof Error ? e.message : 'Failed to load insights.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load()
+  }, [load])
 
-  const s = data?.stats;
-  const typeLabels: Record<string, number> = {};
+  const s = data?.stats
+  const typeLabels: Record<string, number> = {}
   if (s) {
     for (const [k, v] of Object.entries(s.byType)) {
-      const meta = LEAVE_TYPE_META[k as keyof typeof LEAVE_TYPE_META];
-      typeLabels[meta ? meta.label : k] = v;
+      const meta = LEAVE_TYPE_META[k as keyof typeof LEAVE_TYPE_META]
+      typeLabels[meta ? meta.label : k] = v
     }
   }
 
@@ -46,7 +46,7 @@ export default function PendingInsights() {
       icon={<Clock size={18} />}
       action={
         <button onClick={load} disabled={loading} className="btn-ghost">
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           Refresh
         </button>
       }
@@ -58,12 +58,12 @@ export default function PendingInsights() {
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-3 gap-3">
-            <Metric label="Pending requests" value={s?.total ?? "—"} />
+            <Metric label="Pending requests" value={s?.total ?? '—'} />
             <Metric
               label="Waiting 3+ days"
-              value={s?.longWaitingCount ?? "—"}
+              value={s?.longWaitingCount ?? '—'}
             />
-            <Metric label="Date overlaps" value={s?.overlapCount ?? "—"} />
+            <Metric label="Date overlaps" value={s?.overlapCount ?? '—'} />
           </div>
 
           <AiNarrative
@@ -106,7 +106,7 @@ export default function PendingInsights() {
                       {formatDate(l.from)} → {formatDate(l.to)}
                     </span>
                     <span className="chip bg-amber-50 text-amber-700">
-                      {l.waitingDays} day{l.waitingDays === 1 ? "" : "s"}{" "}
+                      {l.waitingDays} day{l.waitingDays === 1 ? '' : 's'}{' '}
                       waiting
                     </span>
                   </div>
@@ -129,11 +129,11 @@ export default function PendingInsights() {
                   >
                     <span className="font-medium text-slate-800">
                       {o.a.name}
-                    </span>{" "}
-                    &{" "}
+                    </span>{' '}
+                    &{' '}
                     <span className="font-medium text-slate-800">
                       {o.b.name}
-                    </span>{" "}
+                    </span>{' '}
                     overlap {formatDate(o.from)} → {formatDate(o.to)}
                   </p>
                 ))}
@@ -149,5 +149,5 @@ export default function PendingInsights() {
         </div>
       )}
     </IntelCard>
-  );
+  )
 }

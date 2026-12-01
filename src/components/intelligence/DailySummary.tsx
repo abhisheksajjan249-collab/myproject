@@ -1,31 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { Sunrise, RefreshCw } from "lucide-react";
-import { api } from "../../lib/api";
-import type { DailyStats, InsightsResponse } from "../../types";
-import { IntelCard, AiNarrative, Metric, Bars } from "./shared";
+import { useCallback, useEffect, useState } from 'react'
+import { Sunrise, RefreshCw } from 'lucide-react'
+import { api } from '../../lib/api'
+import type { DailyStats, InsightsResponse } from '../../types'
+import { IntelCard, AiNarrative, Metric, Bars } from './shared'
 
 export default function DailySummary() {
-  const [data, setData] = useState<InsightsResponse<DailyStats> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [data, setData] = useState<InsightsResponse<DailyStats> | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+    setLoading(true)
+    setError('')
     try {
-      setData(await api.insights<DailyStats>("daily"));
+      setData(await api.insights<DailyStats>('daily'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load the summary.");
+      setError(e instanceof Error ? e.message : 'Failed to load the summary.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load()
+  }, [load])
 
-  const s = data?.stats;
+  const s = data?.stats
 
   return (
     <IntelCard
@@ -39,7 +39,7 @@ export default function DailySummary() {
           className="btn-ghost"
           title="Refresh summary"
         >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           Refresh summary
         </button>
       }
@@ -53,16 +53,16 @@ export default function DailySummary() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Metric
               label="Active employees"
-              value={s?.activeEmployees ?? "—"}
+              value={s?.activeEmployees ?? '—'}
             />
-            <Metric label="Total employees" value={s?.totalEmployees ?? "—"} />
-            <Metric label="Interns" value={s?.totalInterns ?? "—"} />
+            <Metric label="Total employees" value={s?.totalEmployees ?? '—'} />
+            <Metric label="Interns" value={s?.totalInterns ?? '—'} />
             <Metric
               label="On leave today"
-              value={s?.onLeaveTodayCount ?? "—"}
+              value={s?.onLeaveTodayCount ?? '—'}
             />
-            <Metric label="Pending leave" value={s?.pendingLeaves ?? "—"} />
-            <Metric label="New this month" value={s?.newThisMonth ?? "—"} />
+            <Metric label="Pending leave" value={s?.pendingLeaves ?? '—'} />
+            <Metric label="New this month" value={s?.newThisMonth ?? '—'} />
           </div>
 
           <AiNarrative
@@ -82,5 +82,5 @@ export default function DailySummary() {
         </div>
       )}
     </IntelCard>
-  );
+  )
 }

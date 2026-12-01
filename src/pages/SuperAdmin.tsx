@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Shield, Loader2, Plus, Trash2, LogOut, RefreshCw, Lock, User } from 'lucide-react'
+import {
+  Shield,
+  Loader2,
+  Plus,
+  Trash2,
+  LogOut,
+  RefreshCw,
+  Lock,
+  User,
+} from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import { api } from '../lib/api'
 import { BrandLogo } from '../components/Logo'
@@ -53,7 +62,8 @@ export default function SuperAdmin() {
     const r = await login(username.trim(), password)
     setLoading(false)
     if (r.error) setErr(r.error)
-    else if (r.role !== 'super_admin') setErr('These credentials are not a super-admin account.')
+    else if (r.role !== 'super_admin')
+      setErr('These credentials are not a super-admin account.')
   }
 
   async function createHr(e: React.FormEvent) {
@@ -65,7 +75,11 @@ export default function SuperAdmin() {
     }
     setBusy(true)
     try {
-      await api.createHr({ username: nu.trim(), name: nn.trim() || nu.trim(), password: np })
+      await api.createHr({
+        username: nu.trim(),
+        name: nn.trim() || nu.trim(),
+        password: np,
+      })
       setNu('')
       setNn('')
       setNp('')
@@ -97,20 +111,31 @@ export default function SuperAdmin() {
         </div>
         <motion.form
           onSubmit={doLogin}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative w-full max-w-sm rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur-xl"
+          initial={{ opacity: 0, y: 24, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+          className="ring-grad relative w-full max-w-sm rounded-[1.75rem] border border-white/10 bg-white/5 p-8 shadow-[0_40px_90px_-25px_rgba(0,0,0,0.8)] backdrop-blur-xl"
         >
+          {/* sheen */}
+          <div className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
           <div className="mb-6 flex items-center gap-2.5">
             <BrandLogo height={40} plate />
           </div>
-          <div className="mb-5 flex items-center gap-2 text-brand-300">
+          <div className="mb-1 flex items-center gap-2 text-brand-300">
             <Shield size={18} />
-            <h1 className="text-lg font-bold text-white">Super Admin</h1>
+            <h1 className="bg-gradient-to-r from-brand-300 to-accent-300 bg-clip-text text-lg font-bold text-transparent">
+              Super Admin
+            </h1>
           </div>
+          <p className="mb-5 text-xs text-slate-400">
+            Restricted console · authorized access only
+          </p>
           <div className="space-y-3">
             <div className="relative">
-              <User size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <User
+                size={18}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
               <input
                 className="input pl-10"
                 placeholder="admin username"
@@ -119,7 +144,10 @@ export default function SuperAdmin() {
               />
             </div>
             <div className="relative">
-              <Lock size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Lock
+                size={18}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
               <input
                 type="password"
                 className="input pl-10"
@@ -133,8 +161,16 @@ export default function SuperAdmin() {
                 {err}
               </p>
             )}
-            <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? <Loader2 size={18} className="animate-spin" /> : 'Enter console'}
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full"
+            >
+              {loading ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : (
+                'Enter console'
+              )}
             </button>
           </div>
         </motion.form>
@@ -160,36 +196,68 @@ export default function SuperAdmin() {
           HR accounts
         </h1>
         <p className="mt-1 text-slate-500">
-          Create the HR logins. HR then signs in to manage employees and interns.
+          Create the HR logins. HR then signs in to manage employees and
+          interns.
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
-          <form onSubmit={createHr} className="card-solid space-y-4 p-6 lg:col-span-2">
+          <form
+            onSubmit={createHr}
+            className="card-solid space-y-4 p-6 lg:col-span-2"
+          >
             <div className="flex items-center gap-2 font-bold text-slate-900">
               <Plus size={18} className="text-brand-600" /> New HR account
             </div>
             <div>
               <label className="label">Username</label>
-              <input className="input" value={nu} onChange={(e) => setNu(e.target.value)} placeholder="hr.anita" />
+              <input
+                className="input"
+                value={nu}
+                onChange={(e) => setNu(e.target.value)}
+                placeholder="hr.anita"
+              />
             </div>
             <div>
               <label className="label">Display name</label>
-              <input className="input" value={nn} onChange={(e) => setNn(e.target.value)} placeholder="Anita (HR)" />
+              <input
+                className="input"
+                value={nn}
+                onChange={(e) => setNn(e.target.value)}
+                placeholder="Anita (HR)"
+              />
             </div>
             <div>
               <label className="label">Password</label>
-              <input className="input" value={np} onChange={(e) => setNp(e.target.value)} placeholder="min 4 characters" />
+              <input
+                className="input"
+                value={np}
+                onChange={(e) => setNp(e.target.value)}
+                placeholder="min 4 characters"
+              />
             </div>
             {msg && <p className="text-sm font-medium text-slate-600">{msg}</p>}
-            <button type="submit" disabled={busy} className="btn-primary w-full">
-              {busy ? <Loader2 size={16} className="animate-spin" /> : 'Create HR login'}
+            <button
+              type="submit"
+              disabled={busy}
+              className="btn-primary w-full"
+            >
+              {busy ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                'Create HR login'
+              )}
             </button>
           </form>
 
           <div className="lg:col-span-3">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-bold text-slate-900">Existing HR ({rows.length})</h2>
-              <button onClick={refresh} className="btn-ghost px-3 py-1.5 text-xs">
+              <h2 className="font-bold text-slate-900">
+                Existing HR ({rows.length})
+              </h2>
+              <button
+                onClick={refresh}
+                className="btn-ghost px-3 py-1.5 text-xs"
+              >
                 <RefreshCw size={14} /> Refresh
               </button>
             </div>
@@ -203,8 +271,12 @@ export default function SuperAdmin() {
                       {(r.name || r.username).slice(0, 2)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-slate-900">{r.name}</p>
-                      <p className="truncate text-sm text-slate-500">{r.username}</p>
+                      <p className="truncate font-semibold text-slate-900">
+                        {r.name}
+                      </p>
+                      <p className="truncate text-sm text-slate-500">
+                        {r.username}
+                      </p>
                     </div>
                     <button
                       onClick={() => removeHr(r.id)}
@@ -216,7 +288,9 @@ export default function SuperAdmin() {
                   </div>
                 ))
               ) : (
-                <p className="p-6 text-sm text-slate-500">No HR accounts yet.</p>
+                <p className="p-6 text-sm text-slate-500">
+                  No HR accounts yet.
+                </p>
               )}
             </div>
           </div>

@@ -1,69 +1,69 @@
-import { useCallback, useEffect, useState } from "react";
-import { CalendarRange, Download, Loader2 } from "lucide-react";
-import { api } from "../../lib/api";
+import { useCallback, useEffect, useState } from 'react'
+import { CalendarRange, Download, Loader2 } from 'lucide-react'
+import { api } from '../../lib/api'
 import type {
   MonthlyReport as MonthlyData,
   InsightsResponse,
-} from "../../types";
-import { rowsToCSV, downloadCSV } from "../../lib/csv";
-import { IntelCard, AiNarrative, Metric, Bars } from "./shared";
+} from '../../types'
+import { rowsToCSV, downloadCSV } from '../../lib/csv'
+import { IntelCard, AiNarrative, Metric, Bars } from './shared'
 
 function currentMonth() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
 export default function MonthlyReport() {
-  const [month, setMonth] = useState(currentMonth());
-  const [data, setData] = useState<InsightsResponse<MonthlyData> | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [month, setMonth] = useState(currentMonth())
+  const [data, setData] = useState<InsightsResponse<MonthlyData> | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const load = useCallback(async (m: string) => {
-    setLoading(true);
-    setError("");
+    setLoading(true)
+    setError('')
     try {
-      setData(await api.insights<MonthlyData>("monthly", m));
+      setData(await api.insights<MonthlyData>('monthly', m))
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Failed to generate the report.",
-      );
+        e instanceof Error ? e.message : 'Failed to generate the report.',
+      )
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    load(month);
+    load(month)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [])
 
-  const s = data?.stats;
+  const s = data?.stats
 
   function exportCSV() {
-    if (!s) return;
+    if (!s) return
     const rows: (string | number)[][] = [
-      ["Month", s.month],
-      ["Total employees", s.totalEmployees],
-      ["Total interns", s.totalInterns],
-      ["New registrations", s.newRegistrations],
-      ["New employees", s.newEmployees],
-      ["New interns", s.newInterns],
-      ["Leaves created", s.leavesCreated],
-      ["Leaves approved", s.approvedLeaves],
-      ["Leaves rejected", s.rejectedLeaves],
-      ["Leaves pending", s.pendingLeaves],
+      ['Month', s.month],
+      ['Total employees', s.totalEmployees],
+      ['Total interns', s.totalInterns],
+      ['New registrations', s.newRegistrations],
+      ['New employees', s.newEmployees],
+      ['New interns', s.newInterns],
+      ['Leaves created', s.leavesCreated],
+      ['Leaves approved', s.approvedLeaves],
+      ['Leaves rejected', s.rejectedLeaves],
+      ['Leaves pending', s.pendingLeaves],
       [],
-      ["Department", "Headcount"],
+      ['Department', 'Headcount'],
       ...Object.entries(s.byDepartment),
       [],
-      ["Status", "Count"],
+      ['Status', 'Count'],
       ...Object.entries(s.byStatus),
-    ];
+    ]
     downloadCSV(
       `hr-report-${s.month}.csv`,
-      rowsToCSV(["Metric", "Value"], rows),
-    );
+      rowsToCSV(['Metric', 'Value'], rows),
+    )
   }
 
   return (
@@ -77,8 +77,8 @@ export default function MonthlyReport() {
             type="month"
             value={month}
             onChange={(e) => {
-              setMonth(e.target.value);
-              if (e.target.value) load(e.target.value);
+              setMonth(e.target.value)
+              if (e.target.value) load(e.target.value)
             }}
             className="input h-10 w-auto py-1.5"
           />
@@ -146,5 +146,5 @@ export default function MonthlyReport() {
         )
       )}
     </IntelCard>
-  );
+  )
 }

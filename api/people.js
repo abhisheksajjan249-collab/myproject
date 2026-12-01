@@ -36,6 +36,23 @@ function toPerson(r) {
   }
 }
 
+// Minimal projection for peers an employee can see — enough to render names and
+// avatars for "who's on leave", with no personal/credential fields.
+function toPublicPerson(r) {
+  return {
+    id: r.id,
+    role: r.role,
+    firstName: r.first_name,
+    lastName: r.last_name,
+    department: r.department,
+    position: r.position,
+    status: r.status,
+    startDate: toISODate(r.start_date),
+    avatarColor: r.avatar_color,
+    createdAt: r.created_at,
+  }
+}
+
 export default async function handler(req, res) {
   if (!hasDb) {
     res.status(503).json({ error: 'Database not configured.' })
@@ -51,10 +68,21 @@ export default async function handler(req, res) {
     await ensureSchema()
 
     if (req.method === 'GET') {
-      const rows = isStaff
-        ? await sql`select * from people order by created_at desc`
-        : await sql`select * from people where id = ${auth.sub}`
-      res.status(200).json(rows.map(toPerson))
+      const rows = await sql`select * from people order by created_at desc`
+      if (isStaff) {
+        res.status(200).json(rows.map(toPerson))
+      } else {
+        // Employees get their OWN full record, plus a minimal, sanitized roster
+        // of everyone else (name/role/dept only) so the app can show who is on
+        // leave by name. No contact details, salary, username or hashes leak.
+        res
+          .status(200)
+          .json(
+            rows.map((r) =>
+              r.id === auth.sub ? toPerson(r) : toPublicPerson(r),
+            ),
+          )
+      }
       return
     }
 
@@ -66,7 +94,9 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const b = readBody(req)
       if (!b.firstName || !b.lastName || !b.email || !b.password) {
-        res.status(400).json({ error: 'First name, last name, email and password are required.' })
+        res.status(400).json({
+          error: 'First name, last name, email and password are required.',
+        })
         return
       }
       const prefix = b.role === 'employee' ? 'E-' : 'I-'
@@ -94,9 +124,12 @@ export default async function handler(req, res) {
         res.status(400).json({ error: 'id is required' })
         return
       }
-      if (b.status) await sql`update people set status = ${b.status} where id = ${id}`
-      if (b.username) await sql`update people set username = ${String(b.username).trim()} where id = ${id}`
-      if (b.password) await sql`update people set password_hash = ${hashPassword(b.password)} where id = ${id}`
+      if (b.status)
+        await sql`update people set status = ${b.status} where id = ${id}`
+      if (b.username)
+        await sql`update people set username = ${String(b.username).trim()} where id = ${id}`
+      if (b.password)
+        await sql`update people set password_hash = ${hashPassword(b.password)} where id = ${id}`
       const rows = await sql`select * from people where id = ${id}`
       res.status(200).json(rows[0] ? toPerson(rows[0]) : null)
       return

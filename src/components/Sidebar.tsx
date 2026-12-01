@@ -1,5 +1,5 @@
-import { NavLink } from "react-router-dom";
-import { motion } from "framer-motion";
+import { NavLink } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
   Sparkles,
@@ -12,53 +12,53 @@ import {
   Settings,
   UserCircle,
   X,
-} from "lucide-react";
-import { BrandLogo } from "./Logo";
-import { useHR } from "../context/HRContext";
+} from 'lucide-react'
+import { BrandLogo } from './Logo'
+import { useHR } from '../context/HRContext'
 
 const hrNav = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/intelligence", label: "AI Intelligence", icon: Sparkles },
-  { to: "/employees", label: "Employees", icon: Users },
-  { to: "/interns", label: "Interns", icon: GraduationCap },
-  { to: "/departments", label: "Departments", icon: Building2 },
-  { to: "/leaves", label: "Leaves", icon: CalendarDays },
-  { to: "/announcements", label: "Announcements", icon: Megaphone },
-];
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/intelligence', label: 'AI Intelligence', icon: Sparkles },
+  { to: '/employees', label: 'Employees', icon: Users },
+  { to: '/interns', label: 'Interns', icon: GraduationCap },
+  { to: '/departments', label: 'Departments', icon: Building2 },
+  { to: '/leaves', label: 'Leaves', icon: CalendarDays },
+  { to: '/announcements', label: 'Announcements', icon: Megaphone },
+]
 
 const employeeNav = [
-  { to: "/home", label: "Home", icon: Home, end: true },
-  { to: "/me", label: "My Profile", icon: UserCircle },
-  { to: "/timeoff", label: "Time off", icon: CalendarDays },
-];
+  { to: '/home', label: 'Home', icon: Home, end: true },
+  { to: '/me', label: 'My Profile', icon: UserCircle },
+  { to: '/timeoff', label: 'Time off', icon: CalendarDays },
+]
 
 export default function Sidebar({
   open,
   onClose,
 }: {
-  open: boolean;
-  onClose: () => void;
+  open: boolean
+  onClose: () => void
 }) {
-  const { isHR } = useHR();
-  const nav = isHR ? hrNav : employeeNav;
+  const { isHR } = useHR()
+  const nav = isHR ? hrNav : employeeNav
 
   return (
     <>
       {/* mobile backdrop */}
       <div
         className={`fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm transition-opacity lg:hidden ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
+          open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={onClose}
       />
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col overflow-y-auto bg-ink-900 text-slate-300 transition-transform duration-300 lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+          open ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{
-          paddingTop: "env(safe-area-inset-top)",
-          paddingBottom: "env(safe-area-inset-bottom)",
-          paddingLeft: "env(safe-area-inset-left)",
+          paddingTop: 'env(safe-area-inset-top)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+          paddingLeft: 'env(safe-area-inset-left)',
         }}
       >
         {/* glow accents */}
@@ -69,7 +69,7 @@ export default function Sidebar({
           <div>
             <BrandLogo height={40} plate />
             <p className="mt-2 pl-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-              {isHR ? "HR Console" : "Employee Portal"}
+              {isHR ? 'HR Console' : 'Employee Portal'}
             </p>
           </div>
           <button
@@ -91,8 +91,8 @@ export default function Sidebar({
               className={({ isActive }) =>
                 `group relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
                   isActive
-                    ? "text-white"
-                    : "text-slate-400 hover:bg-white/5 hover:text-white"
+                    ? 'text-white'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
                 }`
               }
             >
@@ -103,7 +103,7 @@ export default function Sidebar({
                       layoutId="nav-active"
                       className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 shadow-glow"
                       transition={{
-                        type: "spring",
+                        type: 'spring',
                         stiffness: 400,
                         damping: 32,
                       }}
@@ -125,8 +125,8 @@ export default function Sidebar({
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
                   isActive
-                    ? "bg-white/10 text-white"
-                    : "text-slate-400 hover:bg-white/5 hover:text-white"
+                    ? 'bg-white/10 text-white'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
                 }`
               }
             >
@@ -137,16 +137,16 @@ export default function Sidebar({
 
           <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs font-semibold text-white">
-              {isHR ? "Full HR control" : "Signed in as employee"}
+              {isHR ? 'Full HR control' : 'Signed in as employee'}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
               {isHR
-                ? "Register people, manage logins and track the whole org."
-                : "You can view your own profile and details here."}
+                ? 'Register people, manage logins and track the whole org.'
+                : 'You can view your own profile and details here.'}
             </p>
           </div>
         </div>
       </aside>
     </>
-  );
+  )
 }
