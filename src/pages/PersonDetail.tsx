@@ -92,21 +92,27 @@ export default function PersonDetail() {
         animate={{ opacity: 1, y: 0 }}
         className="card overflow-hidden"
       >
-        <div className="relative h-32 bg-gradient-to-r from-brand-600 to-accent-500">
-          <div className="absolute inset-0 bg-grid-dark bg-[length:20px_20px] opacity-30" />
-        </div>
-        <div className="px-6 pb-6">
-          {/* Avatar straddles the banner; role/status sit just below it */}
-          <div className="flex items-end justify-between gap-4">
-            <div className="-mt-12 inline-flex rounded-full shadow-md ring-4 ring-white">
+        {/* Slim brand accent strip — no large empty banner */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-brand-500 to-accent-400" />
+        <div className="p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
               <Avatar
                 first={person.firstName}
                 last={person.lastName}
                 color={person.avatarColor}
-                size={88}
+                size={72}
               />
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+                  {person.firstName} {person.lastName}
+                </h1>
+                <p className="mt-0.5 text-slate-500">
+                  {person.position} · {person.id}
+                </p>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`chip ${
                   person.role === 'employee'
@@ -118,16 +124,6 @@ export default function PersonDetail() {
               </span>
               <StatusBadge status={person.status} />
             </div>
-          </div>
-
-          {/* Name/position fully below the banner for clear readability */}
-          <div className="mt-4">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              {person.firstName} {person.lastName}
-            </h1>
-            <p className="mt-0.5 text-slate-500">
-              {person.position} · {person.id}
-            </p>
           </div>
 
           {/* Status quick-switch */}
