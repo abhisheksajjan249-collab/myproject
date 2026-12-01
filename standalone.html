@@ -102,7 +102,7 @@
       async function askAI(messages){
         const key=getAIKey(); if(!key) throw new Error('No API key connected.');
         const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':location.origin,'X-Title':'CodeOrigin.AI HR Console'},body:JSON.stringify({model:getAIModel(),messages,temperature:0.3})});
-        if(!res.ok){let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}throw new Error(m)}
+        if(!res.ok){let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}if(res.status===401)m='Authentication failed. Use a full OpenRouter key (sk-or-v1-...) from openrouter.ai → Keys, then reconnect.';throw new Error(m)}
         const data=await res.json(); return ((data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'').trim()||'(empty response)';
       }
 
@@ -611,7 +611,7 @@
             <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-ink-900 shadow-2xl animate-fadeup">
               <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-4 text-white">
                 <div className="flex items-center gap-2"><Ic n="spark" size={20}/><div><p className="font-bold leading-none">AI Assistant</p><p className="text-xs text-white/70">{isHR?'HR copilot':'Your helper'} · OpenRouter</p></div></div>
-                <div className="flex items-center gap-1">{messages.length>0&&<button onClick={()=>setMessages([])} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="trash" size={17}/></button>}<button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="x" size={18}/></button></div>
+                <div className="flex items-center gap-1">{connected&&<button onClick={()=>setConnected(false)} title="Change API key" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="key" size={17}/></button>}{messages.length>0&&<button onClick={()=>setMessages([])} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="trash" size={17}/></button>}<button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="x" size={18}/></button></div>
               </div>
               {!connected?(
                 <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">

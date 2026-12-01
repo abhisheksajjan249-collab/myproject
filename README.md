@@ -147,10 +147,17 @@ under **Login access**.
   knows the roster and leave data (answer questions, draft emails/announcements);
   employees get a helper scoped to their own info.
 
-> The OpenRouter API key is **never committed**. On first use, paste your key in
-> the assistant's "Connect AI" screen — it is stored only in your browser's
-> `localStorage`. A frontend cannot keep a key secret, so for production the
-> key must move behind a backend proxy (planned for the backend phase).
+> **Setting the key — two ways (never committed):**
+> 1. **`.env` file (Vite app):** copy `.env.example` to `.env`, set
+>    `VITE_OPENROUTER_API_KEY=sk-or-v1-...`, and restart `npm run dev`. `.env` is
+>    gitignored.
+> 2. **In-app "Connect AI" screen:** paste the key once; stored in `localStorage`.
+>    Use the key icon in the assistant header to change it later.
+>
+> Use a full OpenRouter key that starts with `sk-or-v1-` (openrouter.ai → Keys) —
+> a bare token triggers a "Missing Authentication header" error. Vite inlines
+> `VITE_*` into the browser bundle, so these keys are not truly secret; for
+> production, proxy OpenRouter through the backend (planned phase).
 
 ## End-to-end tests (Playwright)
 

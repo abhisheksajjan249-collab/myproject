@@ -7,13 +7,20 @@ const KEY_LS = 'co.hr.ai.key.v1'
 const MODEL_LS = 'co.hr.ai.model.v1'
 const DEFAULT_MODEL = 'openai/gpt-4o-mini'
 
+// Optional build-time config from a .env file (Vite exposes VITE_* vars).
+// Create a `.env` with:  VITE_OPENROUTER_API_KEY=sk-or-v1-...
+const ENV_KEY = (import.meta.env.VITE_OPENROUTER_API_KEY as string | undefined)?.trim()
+const ENV_MODEL = (import.meta.env.VITE_OPENROUTER_MODEL as string | undefined)?.trim()
+
 export interface ChatMsg {
   role: 'system' | 'user' | 'assistant'
   content: string
 }
 
+// A key entered in the UI (localStorage) takes precedence; otherwise the .env
+// value is used. Both are trimmed so a stray newline can't corrupt the header.
 export function getAIKey() {
-  return localStorage.getItem(KEY_LS) || ''
+  return (localStorage.getItem(KEY_LS) || ENV_KEY || '').trim()
 }
 export function setAIKey(k: string) {
   if (k.trim()) localStorage.setItem(KEY_LS, k.trim())
@@ -23,7 +30,7 @@ export function hasAIKey() {
   return Boolean(getAIKey())
 }
 export function getAIModel() {
-  return localStorage.getItem(MODEL_LS) || DEFAULT_MODEL
+  return (localStorage.getItem(MODEL_LS) || ENV_MODEL || DEFAULT_MODEL).trim()
 }
 export function setAIModel(m: string) {
   localStorage.setItem(MODEL_LS, m.trim() || DEFAULT_MODEL)
@@ -55,6 +62,10 @@ export async function askAI(
       msg = e?.error?.message || msg
     } catch {
       /* ignore */
+    }
+    if (res.status === 401) {
+      msg =
+        'Authentication failed. Use a full OpenRouter key that starts with "sk-or-v1-" (from openrouter.ai → Keys), then reconnect.'
     }
     throw new Error(msg)
   }

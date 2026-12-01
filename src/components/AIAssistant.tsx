@@ -138,6 +138,15 @@ export default function AIAssistant({
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                {connected && (
+                  <button
+                    onClick={() => setConnected(false)}
+                    className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"
+                    title="Change API key"
+                  >
+                    <KeyRound size={17} />
+                  </button>
+                )}
                 {messages.length > 0 && (
                   <button
                     onClick={() => setMessages([])}
