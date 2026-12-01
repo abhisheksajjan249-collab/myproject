@@ -8,7 +8,7 @@ import {
   Settings,
   X,
 } from 'lucide-react'
-import Logo from './Logo'
+import { BrandLogo } from './Logo'
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -47,11 +47,16 @@ export default function Sidebar({
         <div className="pointer-events-none absolute -left-10 top-10 h-40 w-40 rounded-full bg-brand-600/30 blur-3xl" />
         <div className="pointer-events-none absolute bottom-20 right-0 h-40 w-40 rounded-full bg-accent-500/20 blur-3xl" />
 
-        <div className="flex items-center justify-between px-6 py-6">
-          <Logo light />
+        <div className="flex items-center justify-between px-5 py-6">
+          <div>
+            <BrandLogo height={40} plate />
+            <p className="mt-2 pl-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+              HR Console
+            </p>
+          </div>
           <button
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-white/5 lg:hidden"
+            className="grid h-9 w-9 place-items-center self-start rounded-lg text-slate-400 hover:bg-white/5 lg:hidden"
             aria-label="Close menu"
           >
             <X size={18} />

@@ -67,6 +67,37 @@ export function BrandMark({
   )
 }
 
+/**
+ * The official CodeOrigin.AI logo lockup (public/logo-latest.jpg).
+ * On dark surfaces pass `plate` to sit it on a clean white badge so the
+ * white-background artwork reads correctly.
+ */
+export function BrandLogo({
+  height = 40,
+  plate = false,
+  className = '',
+}: {
+  height?: number
+  plate?: boolean
+  className?: string
+}) {
+  const img = (
+    <img
+      src="/logo-latest.jpg"
+      alt="CodeOrigin.AI"
+      style={{ height }}
+      className={`w-auto select-none object-contain ${className}`}
+      draggable={false}
+    />
+  )
+  if (!plate) return img
+  return (
+    <div className="inline-flex items-center rounded-xl bg-white px-3 py-2 shadow-sm ring-1 ring-black/5">
+      {img}
+    </div>
+  )
+}
+
 export default function Logo({
   size = 38,
   showText = true,

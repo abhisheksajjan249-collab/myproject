@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react'
-import Logo from '../components/Logo'
+import { BrandLogo } from '../components/Logo'
 import { useHR } from '../context/HRContext'
 
 export default function Login() {
@@ -47,7 +47,7 @@ export default function Login() {
         />
 
         <div className="relative flex h-full flex-col justify-between p-12">
-          <Logo light size={44} />
+          <BrandLogo height={48} plate />
 
           <div className="max-w-md">
             <motion.h1
@@ -104,7 +104,7 @@ export default function Login() {
           className="w-full max-w-sm"
         >
           <div className="mb-8 lg:hidden">
-            <Logo size={44} />
+            <BrandLogo height={52} />
           </div>
 
           <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
