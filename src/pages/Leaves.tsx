@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, CalendarDays, Check, X, Trash2, Clock, RefreshCw } from 'lucide-react'
+import { Plus, Check, X, Trash2, Clock, RefreshCw } from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import PageHeader from '../components/PageHeader'
-import Avatar from '../components/Avatar'
+import OnLeaveToday from '../components/OnLeaveToday'
 import Modal from '../components/Modal'
 import Toast from '../components/Toast'
 import LeaveForm from '../components/LeaveForm'
-import { LEAVE_TYPE_META, leaveDays, leavesOnDate, todayISO } from '../lib/leave'
+import { LEAVE_TYPE_META, leaveDays } from '../lib/leave'
 import { formatDate } from '../lib/format'
 import type { Leave } from '../types'
 
@@ -26,7 +26,6 @@ export default function Leaves() {
     useHR()
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const today = todayISO()
 
   // Keep pending requests current while HR stays on this page.
   useEffect(() => {
@@ -34,7 +33,6 @@ export default function Leaves() {
     return () => clearInterval(t)
   }, [reload])
 
-  const todays = useMemo(() => leavesOnDate(leaves, today), [leaves, today])
   const pending = useMemo(
     () => leaves.filter((l) => l.status === 'pending'),
     [leaves],
@@ -77,49 +75,12 @@ export default function Leaves() {
         }
       />
 
-      {/* On leave today */}
-      <section className="card ring-grad mb-6 p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <CalendarDays size={18} className="text-brand-600" />
-          <h2 className="font-bold text-slate-900">On leave today</h2>
-          <span className="chip bg-brand-50 text-brand-700">{todays.length}</span>
-        </div>
-        {todays.length ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {todays.map((l) => {
-              const p = getPerson(l.personId)
-              return (
-                <div
-                  key={l.id}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/70 p-4"
-                >
-                  {p && (
-                    <Avatar
-                      first={p.firstName}
-                      last={p.lastName}
-                      color={p.avatarColor}
-                      size={44}
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900">
-                      {nameOf(l.personId)}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {formatDate(l.from)} → {formatDate(l.to)}
-                    </p>
-                  </div>
-                  <TypeChip type={l.type} />
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-slate-500">
-            Everyone is in today — no approved leave.
-          </p>
-        )}
-      </section>
+      <OnLeaveToday
+        leaves={leaves}
+        getPerson={getPerson}
+        className="mb-6"
+        empty="Everyone is in today — no approved leave."
+      />
 
       {/* Pending requests */}
       {pending.length > 0 && (

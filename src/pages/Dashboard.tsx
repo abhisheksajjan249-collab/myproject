@@ -13,6 +13,7 @@ import { DEPARTMENTS } from '../data/mockData'
 import { leavesOnDate } from '../lib/leave'
 import Hero from '../components/Hero'
 import AnnouncementList from '../components/AnnouncementList'
+import OnLeaveToday from '../components/OnLeaveToday'
 import StatCard from '../components/StatCard'
 import Avatar from '../components/Avatar'
 import StatusBadge from '../components/StatusBadge'
@@ -20,7 +21,7 @@ import { STATUS_META, formatDate } from '../lib/format'
 import type { Status } from '../types'
 
 export default function Dashboard() {
-  const { people, session, leaves, announcements } = useHR()
+  const { people, session, leaves, announcements, getPerson } = useHR()
   const onLeaveToday = leavesOnDate(leaves).length
 
   const stats = useMemo(() => {
@@ -107,6 +108,8 @@ export default function Dashboard() {
           index={3}
         />
       </div>
+
+      <OnLeaveToday leaves={leaves} getPerson={getPerson} className="mt-6" />
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Department breakdown */}

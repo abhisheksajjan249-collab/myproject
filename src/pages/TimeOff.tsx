@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, CalendarDays } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import PageHeader from '../components/PageHeader'
-import Avatar from '../components/Avatar'
+import OnLeaveToday from '../components/OnLeaveToday'
 import Modal from '../components/Modal'
 import Toast from '../components/Toast'
 import LeaveForm from '../components/LeaveForm'
-import { LEAVE_TYPE_META, leaveDays, leavesOnDate, todayISO } from '../lib/leave'
+import { LEAVE_TYPE_META, leaveDays } from '../lib/leave'
 import { formatDate } from '../lib/format'
 import type { Leave } from '../types'
 
@@ -26,7 +26,6 @@ export default function TimeOff() {
   const meId = session?.personId ?? ''
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const today = todayISO()
 
   // Reflect HR approvals/rejections without re-login.
   useEffect(() => {
@@ -34,7 +33,6 @@ export default function TimeOff() {
     return () => clearInterval(t)
   }, [reload])
 
-  const out = useMemo(() => leavesOnDate(leaves, today), [leaves, today])
   const mine = useMemo(
     () =>
       leaves
@@ -59,52 +57,14 @@ export default function TimeOff() {
         }
       />
 
-      {/* Out of office today */}
-      <section className="card ring-grad mb-6 p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <CalendarDays size={18} className="text-brand-600" />
-          <h2 className="font-bold text-slate-900">Out of office today</h2>
-          <span className="chip bg-brand-50 text-brand-700">{out.length}</span>
-        </div>
-        {out.length ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {out.map((l) => {
-              const p = getPerson(l.personId)
-              return (
-                <div
-                  key={l.id}
-                  className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/70 p-4"
-                >
-                  {p && (
-                    <Avatar
-                      first={p.firstName}
-                      last={p.lastName}
-                      color={p.avatarColor}
-                      size={44}
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-slate-900">
-                      {p ? `${p.firstName} ${p.lastName}` : l.personId}
-                      {l.personId === meId && (
-                        <span className="ml-1 text-xs text-slate-400">(you)</span>
-                      )}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {formatDate(l.from)} → {formatDate(l.to)}
-                    </p>
-                  </div>
-                  <TypeChip type={l.type} />
-                </div>
-              )
-            })}
-          </div>
-        ) : (
-          <p className="text-sm text-slate-500">
-            The whole team is in today 🎉
-          </p>
-        )}
-      </section>
+      <OnLeaveToday
+        leaves={leaves}
+        getPerson={getPerson}
+        meId={meId}
+        title="Out of office today"
+        className="mb-6"
+        empty="The whole team is in today 🎉"
+      />
 
       {/* My leave */}
       <section className="card overflow-hidden">

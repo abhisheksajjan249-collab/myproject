@@ -6,11 +6,11 @@ import { useHR } from '../context/HRContext'
 import Hero from '../components/Hero'
 import Avatar from '../components/Avatar'
 import AnnouncementList from '../components/AnnouncementList'
-import { LEAVE_TYPE_META, leavesOnDate, todayISO } from '../lib/leave'
-import { formatDate } from '../lib/format'
+import OnLeaveToday from '../components/OnLeaveToday'
+import { leavesOnDate, todayISO } from '../lib/leave'
 
 export default function Home() {
-  const { session, people, leaves, announcements } = useHR()
+  const { session, people, leaves, announcements, getPerson } = useHR()
   const me = people.find((p) => p.id === session?.personId)
   const today = todayISO()
 
@@ -80,44 +80,12 @@ export default function Home() {
         </div>
 
         <div className="lg:col-span-2">
-          <h2 className="mb-3 font-bold text-slate-900">Out of office today</h2>
-          <div className="card p-4">
-            {out.length ? (
-              <div className="space-y-3">
-                {out.map((l) => {
-                  const p = people.find((x) => x.id === l.personId)
-                  return (
-                    <div key={l.id} className="flex items-center gap-3">
-                      {p && (
-                        <Avatar
-                          first={p.firstName}
-                          last={p.lastName}
-                          color={p.avatarColor}
-                          size={38}
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-900">
-                          {p ? `${p.firstName} ${p.lastName}` : l.personId}
-                          {l.personId === session?.personId && (
-                            <span className="ml-1 text-xs text-slate-400">(you)</span>
-                          )}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {formatDate(l.from)} → {formatDate(l.to)}
-                        </p>
-                      </div>
-                      <span className={`chip ${LEAVE_TYPE_META[l.type].chip}`}>
-                        {LEAVE_TYPE_META[l.type].label}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <p className="text-sm text-slate-500">Everyone is in today 🎉</p>
-            )}
-          </div>
+          <OnLeaveToday
+            leaves={leaves}
+            getPerson={getPerson}
+            meId={session?.personId}
+            title="Out of office today"
+          />
 
           {me && (
             <Link
