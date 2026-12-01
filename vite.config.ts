@@ -1,12 +1,38 @@
-import { defineConfig, loadEnv, type PluginOption } from 'vite'
+import { defineConfig, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-// Dev-only bridge: run the serverless functions in /api under `npm run dev`
-// exactly like Vercel does in production. It dynamically imports the matching
-// api/*.js handler and gives it a minimal Vercel-style (req,res).
+// Robustly load .env files into process.env so the dev /api handlers (which
+// read process.env) can see DATABASE_URL, OPENROUTER_API_KEY, etc. This does
+// not rely on Vite's prefix filtering.
+function loadDotenv(dir: string) {
+  const files = ['.env', '.env.local', '.env.development', '.env.development.local']
+  for (const name of files) {
+    const file = path.join(dir, name)
+    if (!fs.existsSync(file)) continue
+    const text = fs.readFileSync(file, 'utf8')
+    for (const line of text.split('\n')) {
+      const t = line.trim()
+      if (!t || t.startsWith('#')) continue
+      const eq = t.indexOf('=')
+      if (eq < 0) continue
+      const key = t.slice(0, eq).trim()
+      let val = t.slice(eq + 1).trim()
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1)
+      }
+      if (process.env[key] === undefined || process.env[key] === '') {
+        process.env[key] = val
+      }
+    }
+  }
+}
+
 function apiDevBridge(): PluginOption {
   return {
     name: 'api-dev-bridge',
@@ -56,25 +82,19 @@ function apiDevBridge(): PluginOption {
   }
 }
 
-export default defineConfig(({ mode }) => {
-  // Load .env and expose the vars to the dev API handlers via process.env
-  // (they read process.env, not import.meta.env).
-  const env = loadEnv(mode, process.cwd(), '')
-  for (const k of Object.keys(env)) {
-    if (process.env[k] === undefined) process.env[k] = env[k]
-  }
-  // Diagnostics printed in the `npm run dev` terminal.
+export default defineConfig(() => {
+  loadDotenv(process.cwd())
   const g = (s: string) => `\x1b[32m${s}\x1b[0m`
   const y = (s: string) => `\x1b[33m${s}\x1b[0m`
   console.log(
-    env.DATABASE_URL
-      ? g('[db] DATABASE_URL loaded from .env')
-      : y('[db] DATABASE_URL MISSING — add it to .env in the project root and restart `npm run dev`'),
+    process.env.DATABASE_URL
+      ? g('[db] DATABASE_URL loaded ✓')
+      : y('[db] DATABASE_URL MISSING — put it in .env in the project root and restart `npm run dev`'),
   )
   console.log(
-    env.OPENROUTER_API_KEY
-      ? g('[ai] OPENROUTER_API_KEY loaded from .env')
-      : y('[ai] OPENROUTER_API_KEY missing (AI assistant will be disabled)'),
+    process.env.OPENROUTER_API_KEY
+      ? g('[ai] OPENROUTER_API_KEY loaded ✓')
+      : y('[ai] OPENROUTER_API_KEY missing (AI disabled)'),
   )
   return {
     plugins: [react(), apiDevBridge()],
