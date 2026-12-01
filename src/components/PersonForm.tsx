@@ -1,10 +1,18 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
+import { Loader2, KeyRound, RefreshCw } from 'lucide-react'
 import type { Department, NewPerson, Role } from '../types'
 import { DEPARTMENTS } from '../data/mockData'
 
 type Errors = Partial<Record<string, string>>
+
+function genPassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  return Array.from(
+    { length: 10 },
+    () => chars[Math.floor(Math.random() * chars.length)],
+  ).join('')
+}
 
 const emptyForm = (role: Role): NewPerson => ({
   role,
@@ -17,6 +25,8 @@ const emptyForm = (role: Role): NewPerson => ({
   location: '',
   status: 'onboarding',
   startDate: new Date().toISOString().slice(0, 10),
+  username: '',
+  password: '',
   employmentType: role === 'employee' ? 'full_time' : undefined,
   salary: undefined,
   manager: '',
@@ -59,6 +69,8 @@ export default function PersonForm({
       if (!form.mentor?.trim()) e.mentor = 'Required'
       if (!form.university?.trim()) e.university = 'Required'
     }
+    if (!form.password || form.password.length < 6)
+      e.password = 'Min 6 characters'
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -69,7 +81,8 @@ export default function PersonForm({
     setSaving(true)
     // simulate async save for nice UX; swap for API call later
     await new Promise((r) => setTimeout(r, 650))
-    onSubmit(form)
+    // default the username to the work email when left blank
+    onSubmit({ ...form, username: form.username.trim() || form.email.trim() })
   }
 
   const field = (name: string) =>
@@ -261,6 +274,47 @@ export default function PersonForm({
           </div>
         </section>
       )}
+
+      {/* HR-managed login access */}
+      <section className="rounded-2xl border border-brand-200/70 bg-brand-50/50 p-4">
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-700">
+          <KeyRound size={16} /> Login access
+          <span className="font-normal text-slate-500">
+            — share these with the {role}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label">Username</label>
+            <input
+              className="input"
+              value={form.username}
+              onChange={(e) => set('username', e.target.value)}
+              placeholder="defaults to work email"
+            />
+          </div>
+          <div>
+            <label className="label">Temporary password</label>
+            <div className="flex gap-2">
+              <input
+                className={field('password')}
+                value={form.password}
+                onChange={(e) => set('password', e.target.value)}
+                placeholder="min 6 characters"
+              />
+              <button
+                type="button"
+                onClick={() => set('password', genPassword())}
+                className="btn-ghost shrink-0 px-3"
+                title="Generate password"
+              >
+                <RefreshCw size={16} />
+              </button>
+            </div>
+            {errors.password && <Err msg={errors.password} />}
+          </div>
+        </div>
+      </section>
 
       <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
         <button type="button" className="btn-ghost" onClick={onCancel}>

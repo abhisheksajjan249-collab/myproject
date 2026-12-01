@@ -6,7 +6,7 @@ import PageHeader from '../components/PageHeader'
 import Toast from '../components/Toast'
 
 export default function Settings() {
-  const { people, resetData, currentUser } = useHR()
+  const { people, resetData, session } = useHR()
   const [toast, setToast] = useState('')
 
   return (
@@ -27,7 +27,9 @@ export default function Settings() {
           </div>
           <div>
             <h2 className="font-bold text-slate-900">Account</h2>
-            <p className="text-sm text-slate-500">Signed in as {currentUser}</p>
+            <p className="text-sm text-slate-500">
+              Signed in as {session?.name} ({session?.email})
+            </p>
           </div>
         </div>
       </motion.div>

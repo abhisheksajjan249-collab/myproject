@@ -12,6 +12,10 @@ import {
   GraduationCap,
   UserCog,
   Wallet,
+  KeyRound,
+  Eye,
+  EyeOff,
+  RefreshCw,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useHR } from '../context/HRContext'
@@ -20,11 +24,23 @@ import StatusBadge from '../components/StatusBadge'
 import { formatDate, formatINR, tenure } from '../lib/format'
 import type { Status } from '../types'
 
+function genPassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  return Array.from(
+    { length: 10 },
+    () => chars[Math.floor(Math.random() * chars.length)],
+  ).join('')
+}
+
 export default function PersonDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { getPerson, updatePerson, removePerson } = useHR()
+  const { getPerson, updatePerson, removePerson, setCredentials } = useHR()
   const [confirm, setConfirm] = useState(false)
+  const [showPw, setShowPw] = useState(false)
+  const [editCreds, setEditCreds] = useState(false)
+  const [uName, setUName] = useState('')
+  const [pwd, setPwd] = useState('')
   const person = id ? getPerson(id) : undefined
 
   if (!person) {
@@ -76,6 +92,17 @@ export default function PersonDetail() {
   function handleDelete() {
     removePerson(person!.id)
     navigate(person!.role === 'employee' ? '/employees' : '/interns')
+  }
+
+  function startEditCreds() {
+    setUName(person!.username || person!.email)
+    setPwd(person!.password || '')
+    setEditCreds(true)
+  }
+
+  function saveCreds() {
+    setCredentials(person!.id, uName.trim() || person!.email, pwd)
+    setEditCreds(false)
   }
 
   return (
@@ -170,6 +197,92 @@ export default function PersonDetail() {
                 </div>
               </motion.div>
             ))}
+          </div>
+
+          {/* Login access — HR controls the person's credentials */}
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <KeyRound size={16} /> Login access
+              </div>
+              {!editCreds && (
+                <button
+                  onClick={startEditCreds}
+                  className="btn-soft px-3 py-1.5 text-xs"
+                >
+                  Reset / edit
+                </button>
+              )}
+            </div>
+
+            {editCreds ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="label">Username</label>
+                  <input
+                    className="input"
+                    value={uName}
+                    onChange={(e) => setUName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label">Password</label>
+                  <div className="flex gap-2">
+                    <input
+                      className="input"
+                      value={pwd}
+                      onChange={(e) => setPwd(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPwd(genPassword())}
+                      className="btn-ghost shrink-0 px-3"
+                      title="Generate password"
+                    >
+                      <RefreshCw size={16} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <button onClick={() => setEditCreds(false)} className="btn-ghost">
+                    Cancel
+                  </button>
+                  <button onClick={saveCreds} className="btn-primary">
+                    Save credentials
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <p className="label">Username</p>
+                  <p className="break-all font-medium text-slate-800">
+                    {person.username || '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="label">Password</p>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-slate-800">
+                      {showPw
+                        ? person.password || '—'
+                        : '•'.repeat((person.password || '').length || 8)}
+                    </span>
+                    <button
+                      onClick={() => setShowPw((s) => !s)}
+                      className="text-slate-400 transition hover:text-slate-700"
+                      title={showPw ? 'Hide' : 'Show'}
+                    >
+                      {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            <p className="mt-3 text-xs text-slate-400">
+              The {person.role} signs in from the <b>Employee</b> tab with these.
+              Demo stores them in plain text — a real backend must hash passwords.
+            </p>
           </div>
 
           <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">

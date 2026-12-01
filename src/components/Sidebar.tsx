@@ -6,16 +6,20 @@ import {
   GraduationCap,
   Building2,
   Settings,
+  UserCircle,
   X,
 } from 'lucide-react'
 import { BrandLogo } from './Logo'
+import { useHR } from '../context/HRContext'
 
-const nav = [
+const hrNav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/employees', label: 'Employees', icon: Users },
   { to: '/interns', label: 'Interns', icon: GraduationCap },
   { to: '/departments', label: 'Departments', icon: Building2 },
 ]
+
+const employeeNav = [{ to: '/me', label: 'My Profile', icon: UserCircle, end: true }]
 
 export default function Sidebar({
   open,
@@ -24,6 +28,9 @@ export default function Sidebar({
   open: boolean
   onClose: () => void
 }) {
+  const { isHR } = useHR()
+  const nav = isHR ? hrNav : employeeNav
+
   return (
     <>
       {/* mobile backdrop */}
@@ -51,7 +58,7 @@ export default function Sidebar({
           <div>
             <BrandLogo height={40} plate />
             <p className="mt-2 pl-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-              HR Console
+              {isHR ? 'HR Console' : 'Employee Portal'}
             </p>
           </div>
           <button
@@ -96,26 +103,31 @@ export default function Sidebar({
         </nav>
 
         <div className="relative px-4 pb-6">
-          <NavLink
-            to="/settings"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
-                isActive
-                  ? 'bg-white/10 text-white'
-                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
-              }`
-            }
-          >
-            <Settings size={18} />
-            Settings
-          </NavLink>
+          {isHR && (
+            <NavLink
+              to="/settings"
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
+                  isActive
+                    ? 'bg-white/10 text-white'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                }`
+              }
+            >
+              <Settings size={18} />
+              Settings
+            </NavLink>
+          )}
 
           <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-xs font-semibold text-white">Need the backend?</p>
+            <p className="text-xs font-semibold text-white">
+              {isHR ? 'Full HR control' : 'Signed in as employee'}
+            </p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              This is the UI layer. Data persists locally until the API is wired
-              up.
+              {isHR
+                ? 'Register people, manage logins and track the whole org.'
+                : 'You can view your own profile and details here.'}
             </p>
           </div>
         </div>

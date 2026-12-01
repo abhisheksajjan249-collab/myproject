@@ -18,7 +18,7 @@ import { STATUS_META, formatDate } from '../lib/format'
 import type { Status } from '../types'
 
 export default function Dashboard() {
-  const { people, currentUser } = useHR()
+  const { people, session } = useHR()
 
   const stats = useMemo(() => {
     const employees = people.filter((p) => p.role === 'employee')
@@ -64,7 +64,7 @@ export default function Dashboard() {
     [people],
   )
 
-  const greetName = currentUser?.split('@')[0] ?? 'there'
+  const greetName = session?.name ?? 'there'
 
   return (
     <div>

@@ -105,3 +105,36 @@ All reads and writes go through `useHR()` in `src/context/HRContext.tsx`
 (`people`, `addPerson`, `updatePerson`, `removePerson`, `login`, `logout`).
 Replace the localStorage implementation there with API calls and the UI keeps
 working unchanged.
+
+## Roles & login
+
+Two sign-in modes, chosen with the tabs on the login screen:
+
+- **HR / Admin** — full control: dashboard, all employees & interns, register
+  people, edit status, remove, and manage each person's login credentials.
+  Demo account: `hr@codeorigin.ai` / `admin123`.
+- **Employee** — signs in with the username + password HR created for them and
+  sees only their own profile (read-only). Demo account:
+  `aarav.sharma@codeorigin.ai` / `welcome123`.
+
+When HR registers a person, HR sets a username and a temporary password (there's
+a one-click generator). HR can reset these any time from the person's profile
+under **Login access**.
+
+> Security note: this frontend stores credentials in `localStorage` in plain
+> text for the demo. A real backend must hash passwords and issue tokens — the
+> auth logic is isolated in `src/context/HRContext.tsx` for exactly that swap.
+
+## End-to-end tests (Playwright)
+
+```bash
+npm install
+npx playwright install   # one-time: download the browser binaries
+npm run test:e2e         # runs the suite (auto-starts the dev server)
+npm run test:e2e:ui      # watch/debug mode
+```
+
+The suite (`tests/e2e/hr.spec.ts`) covers: login redirect, HR dashboard render,
+employee cards visible, registering a new employee with credentials, viewing /
+resetting a person's login access, employee-only access to their own profile
+(and being blocked from HR routes), and sign-out.

@@ -1,0 +1,85 @@
+import { test, expect, type Page } from '@playwright/test'
+
+// Each test runs in a fresh browser context, so localStorage starts clean
+// and the seeded demo data loads every time.
+
+async function loginAsHR(page: Page) {
+  await page.goto('/login')
+  // HR tab is selected by default with prefilled demo credentials
+  await page.getByRole('button', { name: /sign in as hr/i }).click()
+  await expect(
+    page.getByText(/what's happening across codeorigin\.ai/i),
+  ).toBeVisible()
+}
+
+test('unauthenticated user is redirected to login', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /sign in as hr/i })).toBeVisible()
+})
+
+test('HR can log in and the dashboard renders with stats', async ({ page }) => {
+  await loginAsHR(page)
+  await expect(page.getByText('Headcount by department')).toBeVisible()
+  await expect(page.getByText('Workforce status')).toBeVisible()
+  await expect(page.getByText('Recent registrations')).toBeVisible()
+})
+
+test('HR sees employee cards in the directory', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByRole('link', { name: 'Employees' }).click()
+  await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible()
+  await expect(page.getByText('Aarav Sharma')).toBeVisible()
+  await expect(page.getByText('Meera Iyer')).toBeVisible()
+})
+
+test('HR can register a new employee with login credentials', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByRole('link', { name: 'Employees' }).click()
+  await page.getByRole('button', { name: /register employee/i }).first().click()
+
+  await page.getByPlaceholder('Aarav').fill('Testy')
+  await page.getByPlaceholder('Sharma').fill('McTest')
+  await page.getByPlaceholder('name@codeorigin.ai').fill('testy@codeorigin.ai')
+  await page.getByPlaceholder('+91 .....').fill('+91 90000 00000')
+  await page.getByPlaceholder('Backend Engineer').fill('QA Engineer')
+  await page.getByPlaceholder('Bengaluru, IN').fill('Remote, IN')
+  await page.getByPlaceholder('min 6 characters').fill('secret123')
+
+  await page.getByRole('button', { name: /^register employee$/i }).click()
+
+  await expect(page.getByText(/registered as E-/i)).toBeVisible()
+  await expect(page.getByText('Testy McTest')).toBeVisible()
+})
+
+test('HR can view and reset a person login access', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByRole('link', { name: 'Employees' }).click()
+  await page.getByText('Aarav Sharma').click()
+
+  await expect(page.getByText('Login access')).toBeVisible()
+  await page.getByRole('button', { name: /reset \/ edit/i }).click()
+  await page.getByRole('button', { name: /save credentials/i }).click()
+  // back to read-only view
+  await expect(page.getByRole('button', { name: /reset \/ edit/i })).toBeVisible()
+})
+
+test('employee login only exposes their own profile', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Employee' }).click()
+  await page.getByRole('button', { name: /sign in as employee/i }).click()
+
+  await expect(page.getByRole('heading', { name: 'My Profile' })).toBeVisible()
+  await expect(page.getByText('Aarav Sharma')).toBeVisible()
+
+  // employees have no access to the HR directory
+  await expect(page.getByRole('link', { name: 'Employees' })).toHaveCount(0)
+  await page.goto('/employees')
+  await expect(page).toHaveURL(/\/me$/)
+})
+
+test('HR can sign out', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByTitle('Sign out').click()
+  await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
+})
