@@ -111,7 +111,7 @@ export default function Dashboard() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
-          className="card p-6 lg:col-span-2"
+          className="card ring-grad p-6 lg:col-span-2"
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
@@ -153,14 +153,14 @@ export default function Dashboard() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="card p-6"
+          className="card ring-grad p-6"
         >
           <h2 className="mb-5 font-bold text-slate-900">Workforce status</h2>
           <div className="space-y-3">
             {byStatus.map((s) => (
               <div
                 key={s.status}
-                className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"
+                className="flex items-center justify-between rounded-2xl border border-slate-200/60 bg-white/60 px-4 py-3"
               >
                 <StatusBadge status={s.status} />
                 <span className="text-lg font-bold text-slate-900">

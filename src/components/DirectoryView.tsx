@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Plus, Search, SlidersHorizontal, Users2 } from 'lucide-react'
 import type { NewPerson, Role, Status } from '../types'
 import { useHR } from '../context/HRContext'
@@ -116,16 +116,11 @@ export default function DirectoryView({ role }: { role: Role }) {
 
       {/* Grid */}
       {filtered.length ? (
-        <motion.div
-          layout
-          className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
-        >
-          <AnimatePresence mode="popLayout">
-            {filtered.map((p) => (
-              <PersonCard key={p.id} person={p} />
-            ))}
-          </AnimatePresence>
-        </motion.div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((p, i) => (
+            <PersonCard key={p.id} person={p} index={i} />
+          ))}
+        </div>
       ) : (
         <div className="card grid place-items-center gap-3 p-16 text-center">
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400">

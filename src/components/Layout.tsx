@@ -10,7 +10,15 @@ export default function Layout() {
   const location = useLocation()
 
   return (
-    <div className="min-h-[100dvh] bg-slate-50">
+    <div className="relative min-h-[100dvh] overflow-x-hidden bg-slate-100">
+      {/* Ambient 2026 background */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute -left-40 top-[-10%] h-[42rem] w-[42rem] rounded-full bg-brand-400/25 blur-[120px] [animation:aurora_18s_ease-in-out_infinite]" />
+        <div className="absolute right-[-15%] top-[20%] h-[36rem] w-[36rem] rounded-full bg-accent-300/25 blur-[120px] [animation:aurora2_22s_ease-in-out_infinite]" />
+        <div className="absolute bottom-[-20%] left-[30%] h-[36rem] w-[36rem] rounded-full bg-sky-300/20 blur-[120px] [animation:aurora_26s_ease-in-out_infinite]" />
+        <div className="absolute inset-0 bg-grid opacity-70" />
+      </div>
+
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="lg:pl-72">
@@ -27,10 +35,10 @@ export default function Layout() {
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             >
               <Outlet context={{ query }} />
             </motion.div>

@@ -12,38 +12,74 @@
     height: 100%;
   }
   body {
-    @apply bg-slate-50 text-slate-800 font-sans antialiased;
+    @apply bg-slate-100 text-slate-800 font-sans antialiased;
   }
   * {
     -webkit-tap-highlight-color: transparent;
   }
+  ::selection {
+    @apply bg-brand-500/25;
+  }
 }
 
 @layer components {
+  /* ---- Surfaces ---- */
   .glass {
-    @apply bg-white/70 backdrop-blur-xl border border-white/60;
+    @apply border border-white/60 bg-white/70 backdrop-blur-xl;
   }
   .card {
-    @apply bg-white rounded-2xl border border-slate-200/80 shadow-card;
+    @apply rounded-3xl border border-white/70 bg-white/80 shadow-card backdrop-blur-xl;
   }
+  .card-solid {
+    @apply rounded-3xl border border-slate-200/80 bg-white shadow-card;
+  }
+
+  /* Gradient hairline border wrapper (2026 look) */
+  .ring-grad {
+    position: relative;
+  }
+  .ring-grad::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      140deg,
+      rgba(249, 115, 22, 0.55),
+      rgba(251, 191, 36, 0.25) 35%,
+      rgba(255, 255, 255, 0) 65%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* ---- Form ---- */
   .input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800
+    @apply w-full rounded-2xl border border-slate-300/80 bg-white/90 px-4 py-2.5 text-sm text-slate-800
       placeholder:text-slate-400 outline-none transition
       focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15;
   }
   .label {
     @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
   }
+
+  /* ---- Buttons ---- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
-      transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold
+      transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
     @apply btn text-white shadow-glow
-      bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-500 hover:to-accent-400;
+      bg-gradient-to-br from-accent-400 via-brand-500 to-brand-600
+      hover:shadow-[0_14px_40px_-8px_rgba(234,88,12,0.6)];
   }
   .btn-ghost {
-    @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200;
+    @apply btn border border-slate-200 bg-white/70 text-slate-700 backdrop-blur hover:bg-white;
   }
   .btn-soft {
     @apply btn bg-brand-50 text-brand-700 hover:bg-brand-100;
@@ -51,16 +87,72 @@
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
   }
+
+  /* ---- 3D helpers ---- */
+  .perspist {
+    perspective: 1200px;
+  }
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+}
+
+@layer utilities {
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ---- Keyframes ---- */
+@keyframes aurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -6%, 0) scale(1.15);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes aurora2 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
+  50% {
+    transform: translate3d(-5%, 5%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-300 rounded-full border-2 border-solid border-transparent bg-clip-content;
+  @apply rounded-full border-2 border-solid border-transparent bg-slate-300 bg-clip-content;
 }
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-slate-400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
