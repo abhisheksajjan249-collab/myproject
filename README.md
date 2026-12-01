@@ -147,12 +147,21 @@ under **Login access**.
   knows the roster and leave data (answer questions, draft emails/announcements);
   employees get a helper scoped to their own info.
 
-> **Setting the key — two ways (never committed):**
-> 1. **`.env` file (Vite app):** copy `.env.example` to `.env`, set
->    `VITE_OPENROUTER_API_KEY=sk-or-v1-...`, and restart `npm run dev`. `.env` is
->    gitignored.
-> 2. **In-app "Connect AI" screen:** paste the key once; stored in `localStorage`.
->    Use the key icon in the assistant header to change it later.
+> **Make AI work on every device with no prompt (shared key):**
+> - **Vite in local dev:** copy `.env.example` → `.env`, set
+>   `VITE_OPENROUTER_API_KEY=sk-or-v1-...`, restart `npm run dev`.
+> - **Vite deployed (Vercel/host):** add `VITE_OPENROUTER_API_KEY` as an
+>   **environment variable in the host's project settings**, then redeploy. A
+>   local `.env` does NOT reach production — the host needs its own copy. Once
+>   set, the key is baked into the build and every visitor/device gets AI with
+>   no "Connect" screen.
+> - **standalone.html:** it has no build step, so set the key once in the file —
+>   paste it into `EMBEDDED_OPENROUTER_KEY = "..."` near the top of the `<script>`
+>   (or define `window.CODEORIGIN_AI_KEY` before the script) and re-host.
+>
+> **Per-device fallback:** if no shared key is configured, the in-app "Connect
+> AI" screen still lets a user paste a key, stored in that browser's
+> `localStorage` only.
 >
 > Use a full OpenRouter key that starts with `sk-or-v1-` (openrouter.ai → Keys) —
 > a bare token triggers a "Missing Authentication header" error. Vite inlines

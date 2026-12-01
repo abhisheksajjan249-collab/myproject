@@ -104,9 +104,16 @@
       const ANN_TONE={info:{icon:'info',ring:'bg-brand-500/15 text-brand-300'},success:{icon:'check',ring:'bg-emerald-400/15 text-emerald-300'},warning:{icon:'alert',ring:'bg-amber-400/15 text-amber-300'}};
       const nextLeaveId=ls=>{const ns=ls.map(l=>parseInt((l.id||'').replace('L-',''),10)).filter(n=>!isNaN(n));return 'L-'+((ns.length?Math.max(...ns):5000)+1)};
       const AI_KEY_LS='co.hr.ai.key.v1', AI_MODEL_LS='co.hr.ai.model.v1';
+      // ┌───────────────────────────────────────────────────────────────────┐
+      // │ To enable the AI assistant for EVERY device with NO "Connect"       │
+      // │ prompt, paste your OpenRouter key (sk-or-v1-...) between the quotes  │
+      // │ below and re-host this file. (Note: the key is then visible to       │
+      // │ anyone who opens the page — use the backend for a truly secret key.) │
+      // └───────────────────────────────────────────────────────────────────┘
+      const EMBEDDED_OPENROUTER_KEY = "";
       const normKey=k=>{const t=(k||'').trim();return /^[0-9a-fA-F]{64}$/.test(t)?'sk-or-v1-'+t:t};
-      const getAIKey=()=>normKey(localStorage.getItem(AI_KEY_LS)||'');
-      const getAIModel=()=>localStorage.getItem(AI_MODEL_LS)||'openai/gpt-4o-mini';
+      const getAIKey=()=>normKey(localStorage.getItem(AI_KEY_LS)||EMBEDDED_OPENROUTER_KEY||(window.CODEORIGIN_AI_KEY||''));
+      const getAIModel=()=>localStorage.getItem(AI_MODEL_LS)||(window.CODEORIGIN_AI_MODEL||'openai/gpt-4o-mini');
       async function askAI(messages){
         const key=getAIKey(); if(!key) throw new Error('No API key connected.');
         const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':location.origin,'X-Title':'CodeOrigin.AI HR Console'},body:JSON.stringify({model:getAIModel(),messages,temperature:0.3})});

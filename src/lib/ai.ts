@@ -7,10 +7,19 @@ const KEY_LS = 'co.hr.ai.key.v1'
 const MODEL_LS = 'co.hr.ai.model.v1'
 const DEFAULT_MODEL = 'openai/gpt-4o-mini'
 
-// Optional build-time config from a .env file (Vite exposes VITE_* vars).
-// Create a `.env` with:  VITE_OPENROUTER_API_KEY=sk-or-v1-...
-const ENV_KEY = (import.meta.env.VITE_OPENROUTER_API_KEY as string | undefined)?.trim()
-const ENV_MODEL = (import.meta.env.VITE_OPENROUTER_MODEL as string | undefined)?.trim()
+// App-wide key (shared by every visitor, no per-device prompt). Two sources:
+//  1. A .env / host env var:  VITE_OPENROUTER_API_KEY=sk-or-v1-...
+//     (set it in Vercel → Settings → Environment Variables for production.)
+//  2. A runtime global:  window.CODEORIGIN_AI_KEY  (inject via a <script> tag
+//     without rebuilding).
+const ENV_KEY = (
+  (import.meta.env.VITE_OPENROUTER_API_KEY as string | undefined) ||
+  (globalThis as { CODEORIGIN_AI_KEY?: string }).CODEORIGIN_AI_KEY
+)?.trim()
+const ENV_MODEL = (
+  (import.meta.env.VITE_OPENROUTER_MODEL as string | undefined) ||
+  (globalThis as { CODEORIGIN_AI_MODEL?: string }).CODEORIGIN_AI_MODEL
+)?.trim()
 
 export interface ChatMsg {
   role: 'system' | 'user' | 'assistant'
