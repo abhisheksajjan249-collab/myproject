@@ -70,7 +70,9 @@ function apiDevBridge(): PluginOption {
         }
 
         try {
-          const mod = await import(pathToFileURL(file).href + '?t=' + Date.now())
+          // Load the whole /api module graph consistently (no per-file cache
+          // busting, which could pair a new route with a stale dependency).
+          const mod = await import(pathToFileURL(file).href)
           await mod.default(req, res)
         } catch (e) {
           res.statusCode = 500
