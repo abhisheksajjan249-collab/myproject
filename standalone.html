@@ -81,8 +81,12 @@
         {id:'I-2003',role:'intern',firstName:'Ishaan',lastName:'Gupta',email:'ishaan.gupta@codeorigin.ai',phone:'+91 95000 33445',department:'Marketing',position:'Growth Intern',location:'Remote, IN',status:'completed',startDate:'2024-01-10',avatarColor:'from-sky-500 to-indigo-500',mentor:'Priya Desai',durationMonths:3,stipend:25000,university:'NMIMS Mumbai',createdAt:'2024-01-10T09:00:00Z'},
       ];
 
-      const LS_DATA='co.hr.people.v3', LS_AUTH='co.hr.auth.v3';
-      const loadPeople = () => { try{const r=localStorage.getItem(LS_DATA); if(r) return JSON.parse(r)}catch(e){} return SEED };
+      const LS_DATA='co.hr.people.v4', LS_SESSION='co.hr.session.v4';
+      const HR_ACCOUNT={email:'hr@codeorigin.ai',password:'admin123',name:'HR Admin'};
+      const withCreds = p => ({username:p.email, password:'welcome123', ...p});
+      const loadPeople = () => { try{const r=localStorage.getItem(LS_DATA); if(r) return JSON.parse(r)}catch(e){} return SEED.map(withCreds) };
+      const loadSession = () => { try{const r=localStorage.getItem(LS_SESSION); if(r) return JSON.parse(r)}catch(e){} return null };
+      const genPw=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';return Array.from({length:10},()=>c[Math.floor(Math.random()*c.length)]).join('')};
 
       /* --------------------------- helpers ---------------------------- */
       const initials=(a,b)=>((a||'')[0]||'')+((b||'')[0]||'');
@@ -113,6 +117,11 @@
         user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
         wallet:'M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M3 7h18v10M18 12h.01',
         spark:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
+        key:'M15.5 7.5a4.5 4.5 0 1 0-6.9 3.8L3 17v4h4l5.6-5.6a4.5 4.5 0 0 0 3.9-7.9M16.5 7.5h.01',
+        refresh:'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5',
+        eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+        eyeoff:'M3 3l18 18M10.6 10.6a3 3 0 0 0 4.2 4.2M9.9 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.1 6.1A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 3.5-.6',
+        shield:'M12 2 4 5v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V5l-8-3z',
       };
       const Ic=({n,size=18,sw=2,cls=''})=>(
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" className={cls}><path d={PATHS[n]}/></svg>
@@ -180,7 +189,7 @@
 
       /* ------------------------------ form ----------------------------- */
       function RegisterForm({role,onSubmit,onCancel}){
-        const [f,setF]=useState({role,firstName:'',lastName:'',email:'',phone:'',department:'Engineering',position:'',location:'',status:'onboarding',startDate:new Date().toISOString().slice(0,10),employmentType:'full_time',salary:'',manager:'',mentor:'',durationMonths:6,stipend:'',university:''});
+        const [f,setF]=useState({role,firstName:'',lastName:'',email:'',phone:'',department:'Engineering',position:'',location:'',status:'onboarding',startDate:new Date().toISOString().slice(0,10),username:'',password:'',employmentType:'full_time',salary:'',manager:'',mentor:'',durationMonths:6,stipend:'',university:''});
         const [err,setErr]=useState({}); const [saving,setSaving]=useState(false);
         const set=(k,v)=>{setF(s=>({...s,[k]:v}));setErr(e=>({...e,[k]:undefined}))};
         const cls=k=>inputCls+(err[k]?' border-rose-400 ring-4 ring-rose-500/20':'');
@@ -190,9 +199,10 @@
           if(!f.email.trim())n.email='Required';else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email))n.email='Invalid email';
           if(!f.phone.trim())n.phone='Required';if(!f.position.trim())n.position='Required';if(!f.location.trim())n.location='Required';
           if(role==='intern'){if(!f.mentor.trim())n.mentor='Required';if(!f.university.trim())n.university='Required'}
+          if(!f.password||f.password.length<6)n.password='Min 6 characters';
           setErr(n);if(Object.keys(n).length)return;
           setSaving(true);await new Promise(r=>setTimeout(r,550));
-          onSubmit({...f,salary:f.salary?Number(f.salary):undefined,stipend:f.stipend?Number(f.stipend):undefined,durationMonths:f.durationMonths?Number(f.durationMonths):undefined});
+          onSubmit({...f,username:f.username.trim()||f.email.trim(),password:f.password,salary:f.salary?Number(f.salary):undefined,stipend:f.stipend?Number(f.stipend):undefined,durationMonths:f.durationMonths?Number(f.durationMonths):undefined});
         };
         const E=({k})=>err[k]?<p className="mt-1 text-xs font-medium text-rose-400">{err[k]}</p>:null;
         return (
@@ -223,6 +233,16 @@
                 <div><label className={labelCls}>Monthly stipend (₹)</label><input type="number" className={inputCls} value={f.stipend} onChange={e=>set('stipend',e.target.value)} placeholder="35000"/></div>
               </div>
             )}
+            <div className="rounded-2xl border border-brand-500/30 bg-brand-500/10 p-4">
+              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-300"><Ic n="key" size={16}/> Login access <span className="font-normal text-slate-400">— share with the {role}</span></div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div><label className={labelCls}>Username</label><input className={inputCls} value={f.username} onChange={e=>set('username',e.target.value)} placeholder="defaults to work email"/></div>
+                <div><label className={labelCls}>Temporary password</label>
+                  <div className="flex gap-2"><input className={cls('password')} value={f.password} onChange={e=>set('password',e.target.value)} placeholder="min 6 characters"/><button type="button" onClick={()=>set('password',genPw())} className={btnGhost+' shrink-0 px-3'} title="Generate"><Ic n="refresh" size={16}/></button></div>
+                  <E k="password"/>
+                </div>
+              </div>
+            </div>
             <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-5">
               <button type="button" className={btnGhost} onClick={onCancel}>Cancel</button>
               <button type="submit" className={btnPrimary+' min-w-[150px]'} disabled={saving}>{saving?'Saving…':`Register ${role}`}</button>
@@ -366,9 +386,15 @@
         );
       }
 
-      function PersonDetail({p,onClose,onStatus,onRemove}){
+      function PersonDetail({p,onClose,onStatus,onRemove,onCreds}){
         const [confirm,setConfirm]=useState(false);
+        const [showPw,setShowPw]=useState(false);
+        const [edit,setEdit]=useState(false);
+        const [uName,setUName]=useState('');
+        const [pwd,setPwd]=useState('');
         if(!p)return null;
+        const startEdit=()=>{setUName(p.username||p.email);setPwd(p.password||'');setEdit(true)};
+        const save=()=>{onCreds(p.id,uName.trim()||p.email,pwd);setEdit(false)};
         const base=[['mail','Email',p.email],['phone','Phone',p.phone],['building','Department',p.department],['briefcase','Position',p.position],['pin','Location',p.location],['calendar','Start date',fmtDate(p.startDate)]];
         const extra=p.role==='employee'?[['user','Employment',(p.employmentType||'').replace('_',' ')],['wallet','Annual CTC',inr(p.salary)],['user','Manager',p.manager||'—']]:[['user','Mentor',p.mentor||'—'],['cap','University',p.university||'—'],['calendar','Duration',p.durationMonths?p.durationMonths+' months':'—'],['wallet','Stipend',inr(p.stipend)]];
         return (
@@ -376,33 +402,79 @@
             <div className="flex flex-wrap items-center gap-3"><Avatar p={p} size={64}/><div className="flex gap-2"><RoleChip role={p.role}/><Badge s={p.status}/></div></div>
             <div className="mt-5 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Status:</span>{Object.keys(STATUS).map(s=>(<button key={s} onClick={()=>onStatus(p.id,s)} className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize transition ${p.status===s?'bg-brand-500 text-white':'bg-white/5 text-slate-300 hover:bg-white/10'}`}>{s.replace('_',' ')}</button>))}</div>
             <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">{base.concat(extra).map((r,i)=>(<div key={i} className="flex items-start gap-3"><div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-slate-400"><Ic n={r[0]} size={17}/></div><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{r[1]}</p><p className="truncate font-medium capitalize text-slate-100">{r[2]}</p></div></div>))}</div>
-            <div className="mt-8 flex items-center justify-between border-t border-white/10 pt-5"><p className="text-sm text-slate-500">{tenure(p.startDate)} with CodeOrigin.AI</p>{confirm?(<div className="flex items-center gap-2"><span className="text-sm text-slate-400">Sure?</span><button onClick={()=>onRemove(p.id)} className="inline-flex items-center gap-1.5 rounded-2xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white">Yes, remove</button><button onClick={()=>setConfirm(false)} className={btnGhost}>Cancel</button></div>):(<button onClick={()=>setConfirm(true)} className="inline-flex items-center gap-1.5 rounded-2xl bg-rose-500/15 px-3 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-500/25"><Ic n="trash" size={16}/> Remove</button>)}</div>
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-semibold text-slate-200"><Ic n="key" size={16}/> Login access</div>{!edit&&<button onClick={startEdit} className="rounded-full bg-brand-500/15 px-3 py-1.5 text-xs font-semibold text-brand-300 hover:bg-brand-500/25">Reset / edit</button>}</div>
+              {edit?(
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div><label className={labelCls}>Username</label><input className={inputCls} value={uName} onChange={e=>setUName(e.target.value)}/></div>
+                  <div><label className={labelCls}>Password</label><div className="flex gap-2"><input className={inputCls} value={pwd} onChange={e=>setPwd(e.target.value)}/><button type="button" onClick={()=>setPwd(genPw())} className={btnGhost+' shrink-0 px-3'}><Ic n="refresh" size={16}/></button></div></div>
+                  <div className="flex justify-end gap-2 sm:col-span-2"><button onClick={()=>setEdit(false)} className={btnGhost}>Cancel</button><button onClick={save} className={btnPrimary}>Save credentials</button></div>
+                </div>
+              ):(
+                <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                  <div><p className={labelCls}>Username</p><p className="break-all font-medium text-slate-100">{p.username||'—'}</p></div>
+                  <div><p className={labelCls}>Password</p><div className="flex items-center gap-2"><span className="font-mono text-slate-100">{showPw?(p.password||'—'):'•'.repeat((p.password||'').length||8)}</span><button onClick={()=>setShowPw(s=>!s)} className="text-slate-400 hover:text-white"><Ic n={showPw?'eyeoff':'eye'} size={16}/></button></div></div>
+                </div>
+              )}
+              <p className="mt-3 text-xs text-slate-500">The {p.role} signs in from the <b>Employee</b> tab with these.</p>
+            </div>
+            <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5"><p className="text-sm text-slate-500">{tenure(p.startDate)} with CodeOrigin.AI</p>{confirm?(<div className="flex items-center gap-2"><span className="text-sm text-slate-400">Sure?</span><button onClick={()=>onRemove(p.id)} className="inline-flex items-center gap-1.5 rounded-2xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white">Yes, remove</button><button onClick={()=>setConfirm(false)} className={btnGhost}>Cancel</button></div>):(<button onClick={()=>setConfirm(true)} className="inline-flex items-center gap-1.5 rounded-2xl bg-rose-500/15 px-3 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-500/25"><Ic n="trash" size={16}/> Remove</button>)}</div>
           </Modal>
         );
       }
 
+      function MyProfile({person}){
+        if(!person) return (<div className="glass grid place-items-center gap-3 rounded-3xl p-16 text-center"><p className="font-semibold text-slate-200">Profile not found</p><p className="text-sm text-slate-400">Your record may have been removed. Contact HR.</p></div>);
+        const p=person;
+        const base=[['mail','Email',p.email],['phone','Phone',p.phone],['building','Department',p.department],['briefcase','Position',p.position],['pin','Location',p.location],['calendar','Start date',fmtDate(p.startDate)]];
+        const extra=p.role==='employee'?[['user','Employment',(p.employmentType||'').replace('_',' ')],['wallet','Annual CTC',inr(p.salary)],['user','Manager',p.manager||'—']]:[['user','Mentor',p.mentor||'—'],['cap','University',p.university||'—'],['calendar','Duration',p.durationMonths?p.durationMonths+' months':'—'],['wallet','Stipend',inr(p.stipend)]];
+        return (
+          <div className="mx-auto max-w-4xl">
+            <div className="mb-6"><h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">My Profile</h1><p className="mt-1 text-slate-400">Your details as recorded by HR. Contact HR to request changes.</p></div>
+            <div className="glass animate-fadeup overflow-hidden rounded-3xl">
+              <div className="h-1.5 w-full bg-gradient-to-r from-brand-500 to-accent-400"/>
+              <div className="p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4"><Avatar p={p} size={72}/><div><h2 className="text-2xl font-extrabold tracking-tight text-white">{p.firstName} {p.lastName}</h2><p className="mt-0.5 text-slate-400">{p.position} · {p.id}</p></div></div>
+                  <div className="flex flex-wrap items-center gap-2"><RoleChip role={p.role}/><Badge s={p.status}/></div>
+                </div>
+                <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">{base.concat(extra).map((r,i)=>(<div key={i} className="flex items-start gap-3"><div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/5 text-slate-400"><Ic n={r[0]} size={17}/></div><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{r[1]}</p><p className="truncate font-medium capitalize text-slate-100">{r[2]}</p></div></div>))}</div>
+                <div className="mt-8 border-t border-white/10 pt-5 text-sm text-slate-500">{tenure(p.startDate)} with CodeOrigin.AI</div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       /* ------------------------------ shell ---------------------------- */
-      const NAV=[['dashboard','Dashboard','grid'],['employees','Employees','users'],['interns','Interns','cap'],['departments','Departments','building']];
-      function Sidebar({page,go,open,close}){
+      const HR_NAV=[['dashboard','Dashboard','grid'],['employees','Employees','users'],['interns','Interns','cap'],['departments','Departments','building']];
+      const EMP_NAV=[['me','My Profile','user']];
+      function Sidebar({page,go,open,close,isHR}){
+        const nav=isHR?HR_NAV:EMP_NAV;
         return (<>
           <div className={`fixed inset-0 z-30 bg-black/60 backdrop-blur-sm transition lg:hidden ${open?'opacity-100':'pointer-events-none opacity-0'}`} onClick={close}/>
           <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-ink-950/80 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${open?'translate-x-0':'-translate-x-full'}`}>
             <div className="flex items-center gap-2.5 px-6 py-6"><BrandMark size={38}/><Wordmark/></div>
-            <nav className="flex-1 space-y-1 px-4">{NAV.map(([k,l,ic])=>(
+            <nav className="flex-1 space-y-1 px-4">{nav.map(([k,l,ic])=>(
               <button key={k} onClick={()=>{go(k);close()}} className={`relative flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-medium transition ${page===k?'bg-gradient-to-r from-brand-600 to-accent-500 text-white shadow-[0_10px_30px_-10px_rgba(234,88,12,.7)]':'text-slate-400 hover:bg-white/5 hover:text-white'}`}><Ic n={ic}/> {l}</button>
             ))}</nav>
-            <div className="px-4 pb-6"><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><p className="text-xs font-semibold text-white">Frontend preview</p><p className="mt-1 text-[11px] leading-relaxed text-slate-400">Data saves to this browser until the API is connected.</p></div></div>
+            <div className="px-4 pb-6"><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><p className="text-xs font-semibold text-white">{isHR?'Full HR control':'Employee portal'}</p><p className="mt-1 text-[11px] leading-relaxed text-slate-400">{isHR?'Register people, manage logins and track the whole org.':'You can view your own profile and details here.'}</p></div></div>
           </aside>
         </>);
       }
-      function Topbar({user,onMenu,onLogout,q,setQ}){
+      function Topbar({session,onMenu,onLogout,q,setQ,isHR}){
+        const name=session.name||'User';
+        const ini=name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
         return (
           <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/10 bg-ink-900/70 px-4 py-3 backdrop-blur-xl sm:px-6" style={{paddingTop:'max(.75rem,env(safe-area-inset-top))'}}>
             <button onClick={onMenu} className="grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-white/10 lg:hidden"><Ic n="menu" size={20}/></button>
-            <div className="relative hidden flex-1 sm:block"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"><Ic n="search"/></span><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Quick search people…" className={inputCls+' max-w-md pl-10'}/></div>
+            {isHR?(
+              <div className="relative hidden flex-1 sm:block"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"><Ic n="search"/></span><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Quick search people…" className={inputCls+' max-w-md pl-10'}/></div>
+            ):(<div className="hidden flex-1 sm:block"/>)}
             <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+              <span className={`hidden rounded-full px-2.5 py-1 text-xs font-medium sm:inline-flex ${isHR?'bg-brand-500/15 text-brand-300':'bg-sky-400/15 text-sky-300'}`}>{isHR?'HR Admin':'Employee'}</span>
               <button className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-white/10"><Ic n="bell" size={19}/><span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent-400 ring-2 ring-ink-900"/></button>
-              <div className="flex items-center gap-2.5 pl-1"><div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-accent-500 text-sm font-bold uppercase text-white">{user.slice(0,2)}</div><div className="hidden leading-tight sm:block"><p className="text-sm font-semibold capitalize text-white">{user}</p><p className="text-[11px] text-slate-400">HR Administrator</p></div></div>
+              <div className="flex items-center gap-2.5 pl-1"><div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-accent-500 text-sm font-bold uppercase text-white">{ini}</div><div className="hidden leading-tight sm:block"><p className="text-sm font-semibold text-white">{name}</p><p className="text-[11px] text-slate-400">{isHR?'HR Administrator':'Team member'}</p></div></div>
               <button onClick={onLogout} title="Sign out" className="grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-rose-500/15 hover:text-rose-300"><Ic n="logout" size={18}/></button>
             </div>
           </header>
@@ -410,8 +482,14 @@
       }
 
       function Login({onLogin}){
-        const [email,setEmail]=useState('hr@codeorigin.ai'),[pw,setPw]=useState('demo1234'),[err,setErr]=useState(''),[load,setLoad]=useState(false);
-        const submit=async e=>{e.preventDefault();setErr('');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return setErr('Enter a valid work email.');if(pw.length<6)return setErr('Password too short.');setLoad(true);await new Promise(r=>setTimeout(r,650));onLogin(email)};
+        const DEMO={hr:{id:'hr@codeorigin.ai',pw:'admin123'},employee:{id:'aarav.sharma@codeorigin.ai',pw:'welcome123'}};
+        const [tab,setTab]=useState('hr');
+        const [id,setId]=useState(DEMO.hr.id);
+        const [pw,setPw]=useState(DEMO.hr.pw);
+        const [err,setErr]=useState('');
+        const [load,setLoad]=useState(false);
+        const pick=t=>{setTab(t);setId(DEMO[t].id);setPw(DEMO[t].pw);setErr('')};
+        const submit=async e=>{e.preventDefault();setErr('');setLoad(true);await new Promise(r=>setTimeout(r,600));const msg=onLogin(tab,id,pw);setLoad(false);if(msg)setErr(msg)};
         return (
           <div className="relative grid min-h-[100dvh] lg:grid-cols-2">
             <div className="relative hidden overflow-hidden lg:block">
@@ -427,14 +505,19 @@
             <div className="flex items-center justify-center p-6">
               <form onSubmit={submit} className="w-full max-w-sm animate-fadeup">
                 <div className="mb-8 flex items-center gap-2.5 lg:hidden"><BrandMark size={44}/><Wordmark/></div>
-                <h2 className="text-2xl font-bold text-white">Welcome back</h2><p className="mt-1 text-sm text-slate-400">Sign in to the HR console to continue.</p>
-                <div className="mt-8 space-y-4">
-                  <div><label className={labelCls}>Work email</label><input className={inputCls} value={email} onChange={e=>setEmail(e.target.value)}/></div>
+                <h2 className="text-2xl font-bold text-white">Welcome back</h2><p className="mt-1 text-sm text-slate-400">Choose how you want to sign in.</p>
+                <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-1">
+                  {[['hr','HR / Admin','shield'],['employee','Employee','user']].map(([k,l,ic])=>(
+                    <button key={k} type="button" onClick={()=>pick(k)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab===k?'bg-gradient-to-r from-brand-600 to-accent-500 text-white shadow':'text-slate-400 hover:text-white'}`}><Ic n={ic} size={15}/> {l}</button>
+                  ))}
+                </div>
+                <div className="mt-6 space-y-4">
+                  <div><label className={labelCls}>{tab==='hr'?'Work email':'Username or email'}</label><input className={inputCls} value={id} onChange={e=>setId(e.target.value)}/></div>
                   <div><label className={labelCls}>Password</label><input type="password" className={inputCls} value={pw} onChange={e=>setPw(e.target.value)}/></div>
                   {err&&<p className="rounded-xl bg-rose-500/15 px-3 py-2 text-sm font-medium text-rose-300">{err}</p>}
-                  <button className={btnPrimary+' w-full'} disabled={load}>{load?'Signing in…':'Sign in →'}</button>
+                  <button className={btnPrimary+' w-full'} disabled={load}>{load?'Signing in…':`Sign in as ${tab==='hr'?'HR':'employee'}`}</button>
                 </div>
-                <p className="mt-6 rounded-xl bg-brand-500/10 px-4 py-3 text-center text-xs text-brand-300">Demo mode · credentials are prefilled.</p>
+                <p className="mt-6 rounded-xl bg-brand-500/10 px-4 py-3 text-center text-xs text-brand-300">Demo credentials prefilled · {tab==='hr'?'HR has full control.':'employees see only their profile.'}</p>
               </form>
             </div>
           </div>
@@ -443,7 +526,7 @@
 
       /* ------------------------------- app ----------------------------- */
       function App(){
-        const [user,setUser]=useState(()=>localStorage.getItem(LS_AUTH));
+        const [session,setSession]=useState(loadSession);
         const [people,setPeople]=useState(loadPeople);
         const [page,setPage]=useState('dashboard');
         const [menu,setMenu]=useState(false);
@@ -451,17 +534,26 @@
         const [sel,setSel]=useState(null);
         const [toast,setToast]=useState('');
         useEffect(()=>{localStorage.setItem(LS_DATA,JSON.stringify(people))},[people]);
+        useEffect(()=>{if(session)localStorage.setItem(LS_SESSION,JSON.stringify(session));else localStorage.removeItem(LS_SESSION)},[session]);
         useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3000);return()=>clearTimeout(t)},[toast]);
 
         const nextId=role=>{const pre=role==='employee'?'E-':'I-';const base=role==='employee'?1000:2000;const ns=people.filter(p=>p.id.startsWith(pre)).map(p=>parseInt(p.id.slice(2),10)).filter(n=>!isNaN(n));return pre+((ns.length?Math.max(...ns):base)+1)};
         const addPerson=d=>{const p={...d,id:nextId(d.role),avatarColor:rndColor(),createdAt:new Date().toISOString()};setPeople(x=>[p,...x]);setToast(`${p.firstName} ${p.lastName} registered as ${p.id}`)};
         const setStatus=(id,s)=>{setPeople(x=>x.map(p=>p.id===id?{...p,status:s}:p));setSel(p=>p&&p.id===id?{...p,status:s}:p)};
+        const setCreds=(id,username,password)=>{setPeople(x=>x.map(p=>p.id===id?{...p,username,password}:p));setSel(p=>p&&p.id===id?{...p,username,password}:p);setToast('Login access updated')};
         const remove=id=>{setPeople(x=>x.filter(p=>p.id!==id));setSel(null);setToast('Record removed')};
-        const login=e=>{localStorage.setItem(LS_AUTH,e);setUser(e)};
-        const logout=()=>{localStorage.removeItem(LS_AUTH);setUser(null)};
+        const login=(role,ident,password)=>{
+          const key=(ident||'').trim().toLowerCase();
+          if(role==='hr'){ if(key===HR_ACCOUNT.email.toLowerCase()&&password===HR_ACCOUNT.password){setSession({role:'hr',name:HR_ACCOUNT.name,email:HR_ACCOUNT.email});setPage('dashboard');return null} return 'Invalid HR email or password.'; }
+          const m=people.find(p=>((p.username||'').toLowerCase()===key||p.email.toLowerCase()===key)&&p.password===password);
+          if(!m)return 'Invalid username or password.';
+          setSession({role:'employee',name:`${m.firstName} ${m.lastName}`,email:m.email,personId:m.id});setPage('me');return null;
+        };
+        const logout=()=>{setSession(null);setPage('dashboard')};
 
-        if(!user) return <Login onLogin={login}/>;
-        const name=user.split('@')[0];
+        if(!session) return <Login onLogin={login}/>;
+        const isHR=session.role==='hr';
+        const me=isHR?null:people.find(p=>p.id===session.personId);
         const gq=q.toLowerCase();
         const filterQ=arr=> gq?arr.filter(p=>[p.firstName,p.lastName,p.email,p.position,p.department,p.id].join(' ').toLowerCase().includes(gq)):arr;
 
@@ -473,17 +565,18 @@
               <div className="absolute bottom-[-20%] left-[25%] h-[36rem] w-[36rem] animate-aurora rounded-full bg-sky-500/10 blur-[130px]"/>
               <div className="absolute inset-0 grid-mask opacity-60"/>
             </div>
-            <Sidebar page={page} go={setPage} open={menu} close={()=>setMenu(false)}/>
+            <Sidebar page={page} go={setPage} open={menu} close={()=>setMenu(false)} isHR={isHR}/>
             <div className="lg:pl-72">
-              <Topbar user={name} onMenu={()=>setMenu(true)} onLogout={logout} q={q} setQ={setQ}/>
+              <Topbar session={session} onMenu={()=>setMenu(true)} onLogout={logout} q={q} setQ={setQ} isHR={isHR}/>
               <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8" style={{paddingBottom:'calc(1.5rem + env(safe-area-inset-bottom))'}}>
-                {page==='dashboard'&&<Dashboard people={people} user={name} onOpen={setSel} go={setPage}/>}
-                {page==='employees'&&<Directory role="employee" people={filterQ(people)} onOpen={setSel} onAdd={addPerson}/>}
-                {page==='interns'&&<Directory role="intern" people={filterQ(people)} onOpen={setSel} onAdd={addPerson}/>}
-                {page==='departments'&&<Departments people={people}/>}
+                {!isHR&&<MyProfile person={me}/>}
+                {isHR&&page==='dashboard'&&<Dashboard people={people} user={session.name} onOpen={setSel} go={setPage}/>}
+                {isHR&&page==='employees'&&<Directory role="employee" people={filterQ(people)} onOpen={setSel} onAdd={addPerson}/>}
+                {isHR&&page==='interns'&&<Directory role="intern" people={filterQ(people)} onOpen={setSel} onAdd={addPerson}/>}
+                {isHR&&page==='departments'&&<Departments people={people}/>}
               </main>
             </div>
-            <PersonDetail p={sel} onClose={()=>setSel(null)} onStatus={setStatus} onRemove={remove}/>
+            {isHR&&<PersonDetail p={sel} onClose={()=>setSel(null)} onStatus={setStatus} onRemove={remove} onCreds={setCreds}/>}
             <Toast msg={toast}/>
           </div>
         );

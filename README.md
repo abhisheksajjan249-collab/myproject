@@ -10,8 +10,11 @@ dashboard of headcount, departments and workforce status.
 Open **`standalone.html`** directly in any modern browser — just double-click the
 file, or host it anywhere static. It's a single, self-contained build (React +
 Tailwind loaded from a CDN) with the **full app and the 2026 dark/glass design**:
-login, dashboard, employees, interns, departments, register forms, 3D-tilt cards
-and local persistence. No `npm install`, no dev server, no tooling required.
+**role-based login (HR admin + employee)** with HR-managed credentials, dashboard,
+employees, interns, departments, register forms, 3D-tilt cards and local
+persistence. No `npm install`, no dev server, no tooling required.
+Demo logins — HR: `hr@codeorigin.ai` / `admin123`, employee:
+`aarav.sharma@codeorigin.ai` / `welcome123`.
 
 > Needs an internet connection the first time so the browser can fetch React and
 > Tailwind from the CDN. Everything else (your data) lives in the browser.
