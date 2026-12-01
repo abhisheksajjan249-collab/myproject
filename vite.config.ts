@@ -63,6 +63,19 @@ export default defineConfig(({ mode }) => {
   for (const k of Object.keys(env)) {
     if (process.env[k] === undefined) process.env[k] = env[k]
   }
+  // Diagnostics printed in the `npm run dev` terminal.
+  const g = (s: string) => `\x1b[32m${s}\x1b[0m`
+  const y = (s: string) => `\x1b[33m${s}\x1b[0m`
+  console.log(
+    env.DATABASE_URL
+      ? g('[db] DATABASE_URL loaded from .env')
+      : y('[db] DATABASE_URL MISSING — add it to .env in the project root and restart `npm run dev`'),
+  )
+  console.log(
+    env.OPENROUTER_API_KEY
+      ? g('[ai] OPENROUTER_API_KEY loaded from .env')
+      : y('[ai] OPENROUTER_API_KEY missing (AI assistant will be disabled)'),
+  )
   return {
     plugins: [react(), apiDevBridge()],
     server: { host: true },
