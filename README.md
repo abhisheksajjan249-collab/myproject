@@ -1,8 +1,23 @@
 # CodeOrigin.AI — HR Console
+# CodeOrigin.AI — HR Console
 
 An HR registration & tracking application for **CodeOrigin.AI**. HR signs in and
 registers, searches, filters and tracks **employees** and **interns**, with a live
 dashboard of headcount, departments and workforce status.
+
+## ▶ Fastest way to see it: `standalone.html` (no install)
+
+Open **`standalone.html`** directly in any modern browser — just double-click the
+file, or host it anywhere static. It's a single, self-contained build (React +
+Tailwind loaded from a CDN) with the **full app and the 2026 dark/glass design**:
+login, dashboard, employees, interns, departments, register forms, 3D-tilt cards
+and local persistence. No `npm install`, no dev server, no tooling required.
+
+> Needs an internet connection the first time so the browser can fetch React and
+> Tailwind from the CDN. Everything else (your data) lives in the browser.
+
+The Vite project below is the production-grade version of the same app for when
+you add a real backend.
 
 This is the **frontend layer**. Data persists in the browser (localStorage) with
 seeded sample records, so the whole app is fully interactive before any backend
