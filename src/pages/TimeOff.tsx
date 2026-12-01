@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Plus, CalendarDays } from 'lucide-react'
 import { useHR } from '../context/HRContext'
@@ -22,11 +22,17 @@ function TypeChip({ type }: { type: Leave['type'] }) {
 }
 
 export default function TimeOff() {
-  const { session, people, leaves, getPerson, addLeave } = useHR()
+  const { session, people, leaves, getPerson, addLeave, reload } = useHR()
   const meId = session?.personId ?? ''
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState('')
   const today = todayISO()
+
+  // Reflect HR approvals/rejections without re-login.
+  useEffect(() => {
+    const t = setInterval(() => reload().catch(() => {}), 15000)
+    return () => clearInterval(t)
+  }, [reload])
 
   const out = useMemo(() => leavesOnDate(leaves, today), [leaves, today])
   const mine = useMemo(

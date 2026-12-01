@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, CalendarDays, Check, X, Trash2, Clock } from 'lucide-react'
+import { Plus, CalendarDays, Check, X, Trash2, Clock, RefreshCw } from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import PageHeader from '../components/PageHeader'
 import Avatar from '../components/Avatar'
@@ -22,11 +22,17 @@ function TypeChip({ type }: { type: Leave['type'] }) {
 }
 
 export default function Leaves() {
-  const { people, leaves, getPerson, addLeave, updateLeave, removeLeave } =
+  const { people, leaves, getPerson, addLeave, updateLeave, removeLeave, reload } =
     useHR()
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState('')
   const today = todayISO()
+
+  // Keep pending requests current while HR stays on this page.
+  useEffect(() => {
+    const t = setInterval(() => reload().catch(() => {}), 15000)
+    return () => clearInterval(t)
+  }, [reload])
 
   const todays = useMemo(() => leavesOnDate(leaves, today), [leaves, today])
   const pending = useMemo(
@@ -49,13 +55,25 @@ export default function Leaves() {
         title="Leave management"
         subtitle="Mark time off, review requests and see who's away."
         action={
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            onClick={() => setOpen(true)}
-            className="btn-primary"
-          >
-            <Plus size={18} /> Mark leave
-          </motion.button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                reload().catch(() => {})
+                setToast('Refreshed')
+              }}
+              className="btn-ghost"
+              title="Refresh"
+            >
+              <RefreshCw size={16} /> Refresh
+            </button>
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setOpen(true)}
+              className="btn-primary"
+            >
+              <Plus size={18} /> Mark leave
+            </motion.button>
+          </div>
         }
       />
 

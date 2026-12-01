@@ -1,14 +1,22 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import BottomNav from './BottomNav'
+import { useHR } from '../context/HRContext'
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
   const location = useLocation()
+  const { reload } = useHR()
+
+  // Pull fresh data from the server on every page change, so HR sees new
+  // leave requests and employees see approval/rejection without re-login.
+  useEffect(() => {
+    reload().catch(() => {})
+  }, [location.pathname, reload])
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-hidden bg-slate-100">
