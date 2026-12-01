@@ -96,6 +96,15 @@
       ];
       const loadLeaves=()=>{try{const r=localStorage.getItem(LS_LEAVES);if(r)return JSON.parse(r)}catch(e){}return SEED_LEAVES};
       const nextLeaveId=ls=>{const ns=ls.map(l=>parseInt((l.id||'').replace('L-',''),10)).filter(n=>!isNaN(n));return 'L-'+((ns.length?Math.max(...ns):5000)+1)};
+      const AI_KEY_LS='co.hr.ai.key.v1', AI_MODEL_LS='co.hr.ai.model.v1';
+      const getAIKey=()=>localStorage.getItem(AI_KEY_LS)||'';
+      const getAIModel=()=>localStorage.getItem(AI_MODEL_LS)||'openai/gpt-4o-mini';
+      async function askAI(messages){
+        const key=getAIKey(); if(!key) throw new Error('No API key connected.');
+        const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':location.origin,'X-Title':'CodeOrigin.AI HR Console'},body:JSON.stringify({model:getAIModel(),messages,temperature:0.3})});
+        if(!res.ok){let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}throw new Error(m)}
+        const data=await res.json(); return ((data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'').trim()||'(empty response)';
+      }
 
       /* --------------------------- helpers ---------------------------- */
       const initials=(a,b)=>((a||'')[0]||'')+((b||'')[0]||'');
@@ -138,6 +147,7 @@
         shield:'M12 2 4 5v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V5l-8-3z',
         check:'M20 6 9 17l-5-5',
         clock:'M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20',
+        send:'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
       };
       const Ic=({n,size=18,sw=2,cls=''})=>(
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" className={cls}><path d={PATHS[n]}/></svg>
@@ -546,23 +556,108 @@
           </aside>
         </>);
       }
-      function Topbar({session,onMenu,onLogout,q,setQ,isHR}){
+      function NotifBell({isHR,session,people,leaves}){
+        const [open,setOpen]=useState(false);
+        const [read,setRead]=useState(()=>{try{return JSON.parse(localStorage.getItem('co.hr.notif.read.v1')||'[]')}catch(e){return[]}});
+        const ref=useRef(null);
+        const nameOf=id=>{const p=people.find(x=>x.id===id);return p?p.firstName+' '+p.lastName:id};
+        const items=useMemo(()=>{const today=todayISO();const list=[];
+          if(isHR){
+            leaves.filter(l=>l.status==='pending').forEach(l=>list.push({id:'pl-'+l.id,tone:'bg-amber-400/15 text-amber-300',icon:'clock',title:'Leave request',body:`${nameOf(l.personId)} requested ${LEAVE_TYPES[l.type].label} (${fmtDate(l.from)}–${fmtDate(l.to)})`}));
+            const out=leavesOnDate(leaves,today); if(out.length)list.push({id:'out-'+today,tone:'bg-brand-500/15 text-brand-300',icon:'calendar',title:'On leave today',body:`${out.length} ${out.length===1?'person is':'people are'} out today`});
+            [...people].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,2).forEach(p=>list.push({id:'reg-'+p.id,tone:'bg-emerald-400/15 text-emerald-300',icon:'user',title:'Team member',body:`${p.firstName} ${p.lastName} · ${p.position}`}));
+          } else {
+            const mid=session&&session.personId;
+            leaves.filter(l=>l.personId===mid&&l.status!=='pending').slice(0,4).forEach(l=>list.push({id:'ml-'+l.id,tone:l.status==='approved'?'bg-emerald-400/15 text-emerald-300':'bg-rose-500/15 text-rose-300',icon:'check',title:'Leave '+l.status,body:`${LEAVE_TYPES[l.type].label} · ${fmtDate(l.from)}–${fmtDate(l.to)}`}));
+            const out=leavesOnDate(leaves,today).filter(l=>l.personId!==mid); if(out.length)list.push({id:'out-'+today,tone:'bg-brand-500/15 text-brand-300',icon:'calendar',title:'Out of office',body:`${out.length} teammate${out.length===1?'':'s'} out today`});
+          }
+          return list;
+        },[isHR,session,people,leaves]);
+        const unread=items.filter(i=>read.indexOf(i.id)<0).length;
+        useEffect(()=>{const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false)};if(open)document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h)},[open]);
+        const toggle=()=>{const n=!open;setOpen(n);if(n&&items.length){const ids=items.map(i=>i.id);setRead(ids);localStorage.setItem('co.hr.notif.read.v1',JSON.stringify(ids))}};
+        return (
+          <div ref={ref} className="relative">
+            <button onClick={toggle} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-white/10"><Ic n="bell" size={19}/>{unread>0&&<span className="absolute right-1.5 top-1.5 grid h-4 min-w-[1rem] place-items-center rounded-full bg-accent-400 px-1 text-[10px] font-bold text-ink-900 ring-2 ring-ink-900">{unread}</span>}</button>
+            {open&&<div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-white/10 bg-ink-800 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><p className="font-bold text-white">Notifications</p><span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-slate-300">{items.length}</span></div>
+              <div className="max-h-96 overflow-y-auto">{items.length?items.map(n=>(<div key={n.id} className="flex items-start gap-3 border-b border-white/5 px-4 py-3 last:border-0"><div className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg ${n.tone}`}><Ic n={n.icon} size={17}/></div><div className="min-w-0"><p className="text-sm font-semibold text-slate-100">{n.title}</p><p className="text-sm text-slate-400">{n.body}</p></div></div>)):<p className="px-4 py-10 text-center text-sm text-slate-500">You're all caught up 🎉</p>}</div>
+            </div>}
+          </div>
+        );
+      }
+
+      function AIAssistant({open,onClose,isHR,session,people,leaves}){
+        const [messages,setMessages]=useState([]);
+        const [input,setInput]=useState('');
+        const [busy,setBusy]=useState(false);
+        const [error,setError]=useState('');
+        const [keyInput,setKeyInput]=useState('');
+        const [model,setModel]=useState(getAIModel());
+        const [connected,setConnected]=useState(!!getAIKey());
+        const scroll=useRef(null);
+        useEffect(()=>{if(scroll.current)scroll.current.scrollTop=1e9},[messages,busy]);
+        const system=useMemo(()=>{const today=todayISO();const out=leavesOnDate(leaves,today).map(l=>{const p=people.find(x=>x.id===l.personId);return (p?p.firstName+' '+p.lastName:l.personId)+' ('+LEAVE_TYPES[l.type].label+')'}).join(', ');
+          if(isHR){const roster=people.map(p=>`- ${p.firstName} ${p.lastName} [${p.id}] ${p.role}, ${p.position}, ${p.department}, status:${p.status}`).join('\n');const pending=leaves.filter(l=>l.status==='pending').length;return `You are the CodeOrigin.AI HR assistant for an HR administrator. Be concise and professional; answer about the team and draft HR messages when asked.\nToday is ${today}.\nTeam (${people.length}):\n${roster}\nOn leave today: ${out||'nobody'}.\nPending requests: ${pending}.`}
+          const me=people.find(p=>p.id===(session&&session.personId));return `You are the CodeOrigin.AI assistant for an employee. Be friendly and concise. Only use the info below; do not reveal other employees' private details.\nToday is ${today}.\nEmployee: ${me?me.firstName+' '+me.lastName+', '+me.position+', '+me.department+', status '+me.status:'unknown'}.\nPeople out today: ${out||'nobody'}.`;
+        },[isHR,session,people,leaves]);
+        const prompts=isHR?["Who's on leave today?","Summarise the Engineering team","Draft a welcome email for the newest hire"]:["Who's out of office today?","Help me draft a 2-day casual leave request","What does my profile show?"];
+        const send=async text=>{const content=(text||'').trim();if(!content||busy)return;setError('');const next=[...messages,{role:'user',content}];setMessages(next);setInput('');setBusy(true);try{const reply=await askAI([{role:'system',content:system},...next]);setMessages(m=>[...m,{role:'assistant',content:reply}])}catch(e){setError(e.message||'Something went wrong.')}finally{setBusy(false)}};
+        const connect=()=>{if(keyInput.trim())localStorage.setItem(AI_KEY_LS,keyInput.trim());localStorage.setItem(AI_MODEL_LS,model.trim()||'openai/gpt-4o-mini');setConnected(!!getAIKey());setKeyInput('');setError('')};
+        if(!open)return null;
+        return (
+          <div className="fixed inset-0 z-50">
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose}/>
+            <aside className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-ink-900 shadow-2xl animate-fadeup">
+              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-brand-600 to-accent-500 px-5 py-4 text-white">
+                <div className="flex items-center gap-2"><Ic n="spark" size={20}/><div><p className="font-bold leading-none">AI Assistant</p><p className="text-xs text-white/70">{isHR?'HR copilot':'Your helper'} · OpenRouter</p></div></div>
+                <div className="flex items-center gap-1">{messages.length>0&&<button onClick={()=>setMessages([])} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="trash" size={17}/></button>}<button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="x" size={18}/></button></div>
+              </div>
+              {!connected?(
+                <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/15 text-brand-300"><Ic n="key" size={26}/></div>
+                  <div><h3 className="font-bold text-white">Connect AI</h3><p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Paste your OpenRouter API key. It is stored only in this browser.</p></div>
+                  <div className="w-full space-y-2 text-left">
+                    <input type="password" className={inputCls} placeholder="sk-or-..." value={keyInput} onChange={e=>setKeyInput(e.target.value)}/>
+                    <input className={inputCls} placeholder="model (e.g. openai/gpt-4o-mini)" value={model} onChange={e=>setModel(e.target.value)}/>
+                    <button onClick={connect} disabled={!keyInput.trim()} className={btnPrimary+' w-full'}>Connect</button>
+                  </div>
+                </div>
+              ):(
+                <>
+                  <div ref={scroll} className="flex-1 space-y-4 overflow-y-auto p-5">
+                    {messages.length===0&&<div className="space-y-3"><p className="text-sm text-slate-400">Ask me anything, or try:</p>{prompts.map(p=><button key={p} onClick={()=>send(p)} className="block w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/10">{p}</button>)}</div>}
+                    {messages.map((m,i)=>(<div key={i} className={`flex ${m.role==='user'?'justify-end':'justify-start'}`}><div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${m.role==='user'?'bg-gradient-to-br from-brand-600 to-accent-500 text-white':'bg-white/5 text-slate-200'}`}>{m.content}</div></div>))}
+                    {busy&&<div className="flex justify-start"><div className="rounded-2xl bg-white/5 px-4 py-2.5 text-sm text-slate-400">Thinking…</div></div>}
+                    {error&&<p className="rounded-xl bg-rose-500/15 px-3 py-2 text-sm text-rose-300">{error}</p>}
+                  </div>
+                  <form onSubmit={e=>{e.preventDefault();send(input)}} className="flex items-center gap-2 border-t border-white/10 p-3"><input className={inputCls} placeholder="Ask the assistant…" value={input} onChange={e=>setInput(e.target.value)}/><button type="submit" disabled={busy||!input.trim()} className={btnPrimary+' shrink-0 px-3.5'}><Ic n="send" size={17}/></button></form>
+                </>
+              )}
+            </aside>
+          </div>
+        );
+      }
+
+      function Topbar({session,onMenu,onLogout,q,setQ,isHR,people,leaves}){
         const name=session.name||'User';
         const ini=name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-        return (
+        const [aiOpen,setAiOpen]=useState(false);
+        return (<>
           <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/10 bg-ink-900/70 px-4 py-3 backdrop-blur-xl sm:px-6" style={{paddingTop:'max(.75rem,env(safe-area-inset-top))'}}>
             <button onClick={onMenu} className="grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-white/10 lg:hidden"><Ic n="menu" size={20}/></button>
             {isHR?(
               <div className="relative hidden flex-1 sm:block"><span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"><Ic n="search"/></span><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Quick search people…" className={inputCls+' max-w-md pl-10'}/></div>
             ):(<div className="hidden flex-1 sm:block"/>)}
             <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
-              <span className={`hidden rounded-full px-2.5 py-1 text-xs font-medium sm:inline-flex ${isHR?'bg-brand-500/15 text-brand-300':'bg-sky-400/15 text-sky-300'}`}>{isHR?'HR Admin':'Employee'}</span>
-              <button className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-white/10"><Ic n="bell" size={19}/><span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent-400 ring-2 ring-ink-900"/></button>
+              <button onClick={()=>setAiOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 px-3 py-2 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(234,88,12,.7)] active:scale-95" title="Ask the AI assistant"><Ic n="spark" size={16}/><span className="hidden sm:inline">Ask AI</span></button>
+              <NotifBell isHR={isHR} session={session} people={people} leaves={leaves}/>
               <div className="flex items-center gap-2.5 pl-1"><div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-accent-500 text-sm font-bold uppercase text-white">{ini}</div><div className="hidden leading-tight sm:block"><p className="text-sm font-semibold text-white">{name}</p><p className="text-[11px] text-slate-400">{isHR?'HR Administrator':'Team member'}</p></div></div>
               <button onClick={onLogout} title="Sign out" className="grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-rose-500/15 hover:text-rose-300"><Ic n="logout" size={18}/></button>
             </div>
           </header>
-        );
+          <AIAssistant open={aiOpen} onClose={()=>setAiOpen(false)} isHR={isHR} session={session} people={people} leaves={leaves}/>
+        </>);
       }
 
       function Login({onLogin}){
@@ -657,7 +752,7 @@
             </div>
             <Sidebar page={page} go={setPage} open={menu} close={()=>setMenu(false)} isHR={isHR}/>
             <div className="lg:pl-72">
-              <Topbar session={session} onMenu={()=>setMenu(true)} onLogout={logout} q={q} setQ={setQ} isHR={isHR}/>
+              <Topbar session={session} onMenu={()=>setMenu(true)} onLogout={logout} q={q} setQ={setQ} isHR={isHR} people={people} leaves={leaves}/>
               <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8" style={{paddingBottom:'calc(1.5rem + env(safe-area-inset-bottom))'}}>
                 {!isHR&&page==='timeoff'&&<TimeOff meId={session.personId} leaves={leaves} getPerson={getPerson} onAdd={addLeave}/>}
                 {!isHR&&page!=='timeoff'&&<MyProfile person={me}/>}

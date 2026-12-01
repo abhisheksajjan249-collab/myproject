@@ -1,5 +1,8 @@
-import { Menu, Search, Bell, LogOut } from 'lucide-react'
+import { useState } from 'react'
+import { Menu, Search, LogOut, Sparkles } from 'lucide-react'
 import { useHR } from '../context/HRContext'
+import NotificationBell from './NotificationBell'
+import AIAssistant from './AIAssistant'
 
 export default function Topbar({
   onMenu,
@@ -11,6 +14,7 @@ export default function Topbar({
   onQuery: (v: string) => void
 }) {
   const { session, isHR, logout } = useHR()
+  const [aiOpen, setAiOpen] = useState(false)
   const name = session?.name ?? 'User'
   const initials = name
     .split(' ')
@@ -20,6 +24,7 @@ export default function Topbar({
     .toUpperCase()
 
   return (
+    <>
     <header
       className="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200/70 bg-white/80 px-4 py-3 backdrop-blur-xl sm:px-6"
       style={{
@@ -53,18 +58,16 @@ export default function Topbar({
       )}
 
       <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
-        <span
-          className={`chip ${
-            isHR ? 'bg-brand-50 text-brand-700' : 'bg-sky-50 text-sky-600'
-          } hidden sm:inline-flex`}
+        <button
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 px-3 py-2 text-sm font-semibold text-white shadow-glow transition active:scale-95"
+          title="Ask the AI assistant"
         >
-          {isHR ? 'HR Admin' : 'Employee'}
-        </span>
-
-        <button className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100">
-          <Bell size={19} />
-          <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent-500 ring-2 ring-white" />
+          <Sparkles size={16} />
+          <span className="hidden sm:inline">Ask AI</span>
         </button>
+
+        <NotificationBell />
 
         <div className="mx-1 flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2">
           <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-accent-500 text-sm font-bold uppercase text-white">
@@ -87,5 +90,7 @@ export default function Topbar({
         </button>
       </div>
     </header>
+    <AIAssistant open={aiOpen} onClose={() => setAiOpen(false)} />
+    </>
   )
 }

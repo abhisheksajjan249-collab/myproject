@@ -138,6 +138,20 @@ under **Login access**.
   browser alongside people, and the seed includes someone out today so the views
   are never empty.
 
+## Notifications & AI assistant
+
+- The **bell** in the top bar now opens a dropdown of role-aware alerts: HR sees
+  pending leave requests, who's out today and recent joiners; employees see the
+  status of their requests and who's out. An unread badge clears when opened.
+- **Ask AI** opens an assistant powered by **OpenRouter**. HR gets a copilot that
+  knows the roster and leave data (answer questions, draft emails/announcements);
+  employees get a helper scoped to their own info.
+
+> The OpenRouter API key is **never committed**. On first use, paste your key in
+> the assistant's "Connect AI" screen — it is stored only in your browser's
+> `localStorage`. A frontend cannot keep a key secret, so for production the
+> key must move behind a backend proxy (planned for the backend phase).
+
 ## End-to-end tests (Playwright)
 
 ```bash

@@ -128,3 +128,22 @@ test('employees cannot open the HR leaves page', async ({ page }) => {
   await page.goto('/leaves')
   await expect(page).toHaveURL(/\/me$/)
 })
+
+test('notification bell toggles a dropdown with alerts', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  await expect(page.getByText('Notifications')).toBeVisible()
+  // seeded pending leave request shows up for HR
+  await expect(page.getByText('Leave request').first()).toBeVisible()
+  // toggle closed
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  await expect(page.getByText('Notifications')).toHaveCount(0)
+})
+
+test('Ask AI opens the assistant (prompts for a key when none set)', async ({
+  page,
+}) => {
+  await loginAsHR(page)
+  await page.getByRole('button', { name: /ask ai/i }).click()
+  await expect(page.getByText('Connect AI')).toBeVisible()
+})
