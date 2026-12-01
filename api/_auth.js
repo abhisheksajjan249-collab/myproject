@@ -69,9 +69,11 @@ export function requireAuth(req, roles) {
   return p
 }
 
-let schemaReady = false
+let migratedOnce = false
 export async function ensureSchema() {
-  if (schemaReady || !hasDb) return
+  if (!hasDb) return
+  // Base tables are (re)ensured on every call — idempotent, and resilient to a
+  // dropped/reset database while the server keeps running.
   await sql`create table if not exists users (
     id text primary key, username text unique not null, password_hash text not null,
     role text not null, name text not null default '', created_at timestamptz default now())`
@@ -90,9 +92,10 @@ export async function ensureSchema() {
     id text primary key, title text not null, body text not null, tone text default 'info',
     author text default 'HR', created_at timestamptz default now())`
 
-  // Self-heal: add any columns missing from tables created by older schema
-  // versions, so ordered SELECTs and inserts can't fail with "column ... does
-  // not exist".
+  // Column self-heal (for tables made by older schema versions) runs once per
+  // process — these ALTERs are idempotent but add latency, so we gate them.
+  if (migratedOnce) return
+
   await sql`alter table people add column if not exists created_at timestamptz default now()`
   await sql`alter table people add column if not exists created_by text`
   await sql`alter table people add column if not exists password_hash text`
@@ -118,7 +121,7 @@ export async function ensureSchema() {
   await sql`alter table announcements add column if not exists tone text default 'info'`
   await sql`alter table announcements add column if not exists author text default 'HR'`
 
-  schemaReady = true
+  migratedOnce = true
 }
 
 /** Create the super admin from env if none exists yet. */
