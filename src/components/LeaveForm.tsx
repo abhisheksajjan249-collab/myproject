@@ -33,6 +33,7 @@ export default function LeaveForm({
     e.preventDefault()
     if (!personId) return setErr('Select an employee')
     if (!from || !to) return setErr('Pick a start and end date')
+    if (from < todayISO()) return setErr('Leave cannot start before today.')
     if (to < from) return setErr('End date cannot be before the start date')
     setErr('')
     setSaving(true)
@@ -88,8 +89,12 @@ export default function LeaveForm({
             <input
               type="date"
               className="input"
+              min={todayISO()}
               value={from}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={(e) => {
+                setFrom(e.target.value)
+                if (to < e.target.value) setTo(e.target.value)
+              }}
             />
           </div>
           <div>
@@ -97,6 +102,7 @@ export default function LeaveForm({
             <input
               type="date"
               className="input"
+              min={from || todayISO()}
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />

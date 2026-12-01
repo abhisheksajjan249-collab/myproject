@@ -6,6 +6,7 @@ import {
   hashPassword,
   randomColor,
   readBody,
+  toISODate,
 } from './_auth.js'
 
 // Never expose password_hash to the client.
@@ -21,7 +22,7 @@ function toPerson(r) {
     position: r.position,
     location: r.location,
     status: r.status,
-    startDate: r.start_date ? String(r.start_date).slice(0, 10) : '',
+    startDate: toISODate(r.start_date),
     avatarColor: r.avatar_color,
     username: r.username,
     employmentType: r.employment_type || undefined,

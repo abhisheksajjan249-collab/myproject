@@ -1,13 +1,13 @@
 import { sql, hasDb } from './_db.js'
-import { requireAuth, ensureSchema, readBody } from './_auth.js'
+import { requireAuth, ensureSchema, readBody, toISODate } from './_auth.js'
 
 function toLeave(r) {
   return {
     id: r.id,
     personId: r.person_id,
     type: r.type,
-    from: r.from_date ? String(r.from_date).slice(0, 10) : '',
-    to: r.to_date ? String(r.to_date).slice(0, 10) : '',
+    from: toISODate(r.from_date),
+    to: toISODate(r.to_date),
     reason: r.reason,
     status: r.status,
     createdBy: r.created_by,

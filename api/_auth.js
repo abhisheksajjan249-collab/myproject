@@ -105,6 +105,19 @@ export async function ensureSuperAdmin() {
   }
 }
 
+// Postgres `date` columns come back from the driver as JS Date objects (or a
+// string). Convert to a clean YYYY-MM-DD without timezone/year surprises.
+export function toISODate(v) {
+  if (!v) return ''
+  if (v instanceof Date) {
+    const y = v.getFullYear()
+    const m = String(v.getMonth() + 1).padStart(2, '0')
+    const d = String(v.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
+  }
+  return String(v).slice(0, 10)
+}
+
 export function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
   try {
