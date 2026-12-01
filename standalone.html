@@ -115,10 +115,15 @@
       const getAIKey=()=>normKey(localStorage.getItem(AI_KEY_LS)||EMBEDDED_OPENROUTER_KEY||(window.CODEORIGIN_AI_KEY||''));
       const getAIModel=()=>localStorage.getItem(AI_MODEL_LS)||(window.CODEORIGIN_AI_MODEL||'openai/gpt-4o-mini');
       async function askAI(messages){
-        const key=getAIKey(); if(!key) throw new Error('No API key connected.');
-        const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':location.origin,'X-Title':'CodeOrigin.AI HR Console'},body:JSON.stringify({model:getAIModel(),messages,temperature:0.3})});
-        if(!res.ok){let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}if(res.status===401)m='CodeOrigin Intelligence is not configured correctly. Please contact your administrator.';throw new Error(m)}
-        const data=await res.json(); return ((data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||'').trim()||'(empty response)';
+        const key=getAIKey();
+        const parse=d=>((d&&d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||'').trim()||'(empty response)';
+        const fail=async res=>{let m='Request failed ('+res.status+')';try{const e=await res.json();m=(e&&e.error&&e.error.message)||m}catch(x){}if(res.status===401||res.status===503)m='CodeOrigin Intelligence is not configured yet. Please contact your administrator.';throw new Error(m)};
+        if(key){
+          const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':location.origin,'X-Title':'CodeOrigin.AI HR Console'},body:JSON.stringify({model:getAIModel(),messages,temperature:0.3})});
+          if(!res.ok)await fail(res); return parse(await res.json());
+        }
+        const res=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:getAIModel(),messages})});
+        if(!res.ok)await fail(res); return parse(await res.json());
       }
 
       /* --------------------------- helpers ---------------------------- */
@@ -669,7 +674,6 @@
         const [input,setInput]=useState('');
         const [busy,setBusy]=useState(false);
         const [error,setError]=useState('');
-        const ready=!!getAIKey();
         const scroll=useRef(null);
         useEffect(()=>{if(scroll.current)scroll.current.scrollTop=1e9},[messages,busy]);
         const system=useMemo(()=>{const today=todayISO();const out=leavesOnDate(leaves,today).map(l=>{const p=people.find(x=>x.id===l.personId);return (p?p.firstName+' '+p.lastName:l.personId)+' ('+LEAVE_TYPES[l.type].label+')'}).join(', ');
@@ -687,13 +691,7 @@
                 <div className="flex items-center gap-2"><Ic n="spark" size={20}/><div><p className="font-bold leading-none">CodeOrigin Intelligence</p><p className="text-xs text-white/70">{isHR?'HR copilot':'Your assistant'}</p></div></div>
                 <div className="flex items-center gap-1">{messages.length>0&&<button onClick={()=>setMessages([])} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="trash" size={17}/></button>}<button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/15"><Ic n="x" size={18}/></button></div>
               </div>
-              {!ready?(
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/15 text-brand-300"><Ic n="spark" size={26}/></div>
-                  <h3 className="font-bold text-white">Assistant is being set up</h3>
-                  <p className="mx-auto max-w-xs text-sm text-slate-400">CodeOrigin Intelligence isn't configured yet. Please check back shortly.</p>
-                </div>
-              ):(
+              {(
                 <>
                   <div ref={scroll} className="flex-1 space-y-4 overflow-y-auto p-5">
                     {messages.length===0&&<div className="space-y-3"><p className="text-sm text-slate-400">Ask me anything, or try:</p>{prompts.map(p=><button key={p} onClick={()=>send(p)} className="block w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/10">{p}</button>)}</div>}

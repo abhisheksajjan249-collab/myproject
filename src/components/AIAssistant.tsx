@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Sparkles, X, Send, Loader2, Trash2 } from 'lucide-react'
 import { useHR } from '../context/HRContext'
-import { askAI, hasAIKey, type ChatMsg } from '../lib/ai'
+import { askAI, type ChatMsg } from '../lib/ai'
 import { leavesOnDate, todayISO, LEAVE_TYPE_META } from '../lib/leave'
 
 function useSystemPrompt() {
@@ -60,7 +60,6 @@ export default function AIAssistant({
 }) {
   const { isHR } = useHR()
   const system = useSystemPrompt()
-  const ready = hasAIKey()
   const [messages, setMessages] = useState<ChatMsg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -138,21 +137,7 @@ export default function AIAssistant({
               </div>
             </div>
 
-            {!ready ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
-                  <Sparkles size={26} />
-                </div>
-                <h3 className="font-bold text-slate-900">
-                  Assistant is being set up
-                </h3>
-                <p className="mx-auto max-w-xs text-sm text-slate-500">
-                  CodeOrigin Intelligence isn't configured yet. Please check back
-                  shortly.
-                </p>
-              </div>
-            ) : (
-              <>
+            <>
                 <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-5">
                   {messages.length === 0 && (
                     <div className="space-y-3">
@@ -221,8 +206,7 @@ export default function AIAssistant({
                     <Send size={17} />
                   </button>
                 </form>
-              </>
-            )}
+            </>
           </motion.aside>
         </>
       )}

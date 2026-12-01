@@ -147,21 +147,25 @@ under **Login access**.
   knows the roster and leave data (answer questions, draft emails/announcements);
   employees get a helper scoped to their own info.
 
-> **Make AI work on every device with no prompt (shared key):**
-> - **Vite in local dev:** copy `.env.example` → `.env`, set
->   `VITE_OPENROUTER_API_KEY=sk-or-v1-...`, restart `npm run dev`.
-> - **Vite deployed (Vercel/host):** add `VITE_OPENROUTER_API_KEY` as an
->   **environment variable in the host's project settings**, then redeploy. A
->   local `.env` does NOT reach production — the host needs its own copy. Once
->   set, the key is baked into the build and every visitor/device gets AI with
->   no "Connect" screen.
-> - **standalone.html:** it has no build step, so set the key once in the file —
->   paste it into `EMBEDDED_OPENROUTER_KEY = "..."` near the top of the `<script>`
->   (or define `window.CODEORIGIN_AI_KEY` before the script) and re-host.
+The assistant never asks a user to paste a key. It gets the key in one of two
+ways:
+
+> **Recommended — server key (secret, works on every device incl. mobile):**
+> Deploy to Vercel. A serverless function at `api/ai.js` holds the key and the
+> browser calls `/api/ai`. Set **one env var** in Vercel → Settings →
+> Environment Variables: **`OPENROUTER_API_KEY=sk-or-v1-...`** (no `VITE_`
+> prefix — this keeps it off the client), then redeploy. Now AI works on all
+> devices with no prompt and the key is never exposed in the browser.
 >
-> **Per-device fallback:** if no shared key is configured, the in-app "Connect
-> AI" screen still lets a user paste a key, stored in that browser's
-> `localStorage` only.
+> **Local dev / no server:**
+> - Vite dev: put `VITE_OPENROUTER_API_KEY=sk-or-v1-...` in `.env`, restart
+>   `npm run dev` (calls OpenRouter directly from the browser).
+> - `standalone.html`: paste the key into `EMBEDDED_OPENROUTER_KEY = "..."` near
+>   the top of the `<script>`, or host it alongside the `api/ai.js` function so
+>   it uses `/api/ai`.
+
+If no key is configured anywhere, the assistant opens normally and only shows a
+friendly error when a message is sent — users are never asked to enter a key.
 >
 > Use a full OpenRouter key that starts with `sk-or-v1-` (openrouter.ai → Keys) —
 > a bare token triggers a "Missing Authentication header" error. Vite inlines

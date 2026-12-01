@@ -67,40 +67,57 @@ export function setAIModel(m: string) {
   localStorage.setItem(MODEL_LS, m.trim() || DEFAULT_MODEL)
 }
 
+function parse(data: unknown): string {
+  const d = data as { choices?: { message?: { content?: string } }[] }
+  return d?.choices?.[0]?.message?.content?.trim() || '(empty response)'
+}
+
+async function fail(res: Response): Promise<never> {
+  let msg = `Request failed (${res.status})`
+  try {
+    const e = await res.json()
+    msg = e?.error?.message || msg
+  } catch {
+    /* ignore */
+  }
+  if (res.status === 401 || res.status === 503) {
+    msg =
+      'CodeOrigin Intelligence is not configured yet. Please contact your administrator.'
+  }
+  throw new Error(msg)
+}
+
 export async function askAI(
   messages: ChatMsg[],
   opts?: { signal?: AbortSignal },
 ): Promise<string> {
   const key = getAIKey()
-  if (!key) throw new Error('No API key connected.')
 
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${key}`,
-      'HTTP-Referer': location.origin,
-      'X-Title': 'CodeOrigin.AI HR Console',
-    },
-    body: JSON.stringify({ model: getAIModel(), messages, temperature: 0.3 }),
-    signal: opts?.signal,
-  })
-
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`
-    try {
-      const e = await res.json()
-      msg = e?.error?.message || msg
-    } catch {
-      /* ignore */
-    }
-    if (res.status === 401) {
-      msg =
-        'CodeOrigin Intelligence is not configured correctly. Please contact your administrator.'
-    }
-    throw new Error(msg)
+  // Direct mode: a key is available in this build (dev .env / embedded).
+  if (key) {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+        'HTTP-Referer': location.origin,
+        'X-Title': 'CodeOrigin.AI HR Console',
+      },
+      body: JSON.stringify({ model: getAIModel(), messages, temperature: 0.3 }),
+      signal: opts?.signal,
+    })
+    if (!res.ok) await fail(res)
+    return parse(await res.json())
   }
 
-  const data = await res.json()
-  return data?.choices?.[0]?.message?.content?.trim() || '(empty response)'
+  // Proxy mode: no client key — call our serverless endpoint, which holds the
+  // key server-side. Works on every device with nothing to configure in the UI.
+  const res = await fetch('/api/ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: getAIModel(), messages }),
+    signal: opts?.signal,
+  })
+  if (!res.ok) await fail(res)
+  return parse(await res.json())
 }
