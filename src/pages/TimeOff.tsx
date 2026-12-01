@@ -1,37 +1,38 @@
-import { useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
-import { Plus } from 'lucide-react'
-import { useHR } from '../context/HRContext'
-import PageHeader from '../components/PageHeader'
-import OnLeaveToday from '../components/OnLeaveToday'
-import Modal from '../components/Modal'
-import Toast from '../components/Toast'
-import LeaveForm from '../components/LeaveForm'
-import { LEAVE_TYPE_META, leaveDays } from '../lib/leave'
-import { formatDate } from '../lib/format'
-import type { Leave } from '../types'
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { Plus } from "lucide-react";
+import { useHR } from "../context/HRContext";
+import PageHeader from "../components/PageHeader";
+import OnLeaveToday from "../components/OnLeaveToday";
+import LeaveCalendar from "../components/LeaveCalendar";
+import Modal from "../components/Modal";
+import Toast from "../components/Toast";
+import LeaveForm from "../components/LeaveForm";
+import { LEAVE_TYPE_META, leaveDays } from "../lib/leave";
+import { formatDate } from "../lib/format";
+import type { Leave } from "../types";
 
-function TypeChip({ type }: { type: Leave['type'] }) {
-  const m = LEAVE_TYPE_META[type]
+function TypeChip({ type }: { type: Leave["type"] }) {
+  const m = LEAVE_TYPE_META[type];
   return (
     <span className={`chip ${m.chip}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${m.dot}`} />
       {m.label}
     </span>
-  )
+  );
 }
 
 export default function TimeOff() {
-  const { session, people, leaves, getPerson, addLeave, reload } = useHR()
-  const meId = session?.personId ?? ''
-  const [open, setOpen] = useState(false)
-  const [toast, setToast] = useState('')
+  const { session, people, leaves, getPerson, addLeave, reload } = useHR();
+  const meId = session?.personId ?? "";
+  const [open, setOpen] = useState(false);
+  const [toast, setToast] = useState("");
 
   // Reflect HR approvals/rejections without re-login.
   useEffect(() => {
-    const t = setInterval(() => reload().catch(() => {}), 15000)
-    return () => clearInterval(t)
-  }, [reload])
+    const t = setInterval(() => reload().catch(() => {}), 15000);
+    return () => clearInterval(t);
+  }, [reload]);
 
   const mine = useMemo(
     () =>
@@ -39,7 +40,7 @@ export default function TimeOff() {
         .filter((l) => l.personId === meId)
         .sort((a, b) => (a.from < b.from ? 1 : -1)),
     [leaves, meId],
-  )
+  );
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -77,24 +78,27 @@ export default function TimeOff() {
         {mine.length ? (
           <div className="divide-y divide-slate-100">
             {mine.map((l) => (
-              <div key={l.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
+              <div
+                key={l.id}
+                className="flex flex-wrap items-center gap-4 px-6 py-4"
+              >
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-slate-900">
                     {formatDate(l.from)} → {formatDate(l.to)}
                   </p>
                   <p className="text-sm text-slate-500">
                     {leaveDays(l)} day(s)
-                    {l.reason ? ` · ${l.reason}` : ''}
+                    {l.reason ? ` · ${l.reason}` : ""}
                   </p>
                 </div>
                 <TypeChip type={l.type} />
                 <span
                   className={`chip ${
-                    l.status === 'approved'
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : l.status === 'pending'
-                        ? 'bg-amber-50 text-amber-700'
-                        : 'bg-slate-100 text-slate-500'
+                    l.status === "approved"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : l.status === "pending"
+                        ? "bg-amber-50 text-amber-700"
+                        : "bg-slate-100 text-slate-500"
                   }`}
                 >
                   {l.status}
@@ -109,6 +113,10 @@ export default function TimeOff() {
         )}
       </section>
 
+      <div className="mt-6">
+        <LeaveCalendar leaves={leaves} getPerson={getPerson} meId={meId} />
+      </div>
+
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -121,14 +129,14 @@ export default function TimeOff() {
           people={people}
           onCancel={() => setOpen(false)}
           onSubmit={(data) => {
-            addLeave(data)
-            setOpen(false)
-            setToast('Leave request submitted for approval')
+            addLeave(data);
+            setOpen(false);
+            setToast("Leave request submitted for approval");
           }}
         />
       </Modal>
 
-      <Toast message={toast} onDone={() => setToast('')} />
+      <Toast message={toast} onDone={() => setToast("")} />
     </div>
-  )
+  );
 }

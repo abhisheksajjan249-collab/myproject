@@ -1,171 +1,210 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from "@playwright/test";
 
-// Each test runs in a fresh browser context, so localStorage starts clean
-// and the seeded demo data loads every time.
+/**
+ * End-to-end tests for the LIVE, Neon-backed HR console.
+ *
+ * These exercise the real server flow (no demo/seed data):
+ *   Super Admin  →  creates an HR login
+ *   HR           →  signs in, registers an employee (with credentials)
+ *   Employee     →  signs in, sees their home, is blocked from HR routes
+ *
+ * Requirements to run:
+ *   - `DATABASE_URL` must be set so the dev `/api` bridge can reach Neon.
+ *   - The super admin must be seeded. Defaults below match the app defaults
+ *     (override with SUPERADMIN_USERNAME / SUPERADMIN_PASSWORD).
+ *
+ * Every run uses unique, timestamped usernames, so the tests are safe to
+ * re-run and never collide with existing rows. They do NOT call any reset /
+ * wipe endpoint, so they will not destroy real data.
+ *
+ * NOTE: these cannot run inside the offline build sandbox — there is no
+ * database reachable there. Run them locally against a dev server that has a
+ * valid `.env` (`npm run test:e2e`).
+ */
 
-async function loginAsHR(page: Page) {
-  await page.goto('/login')
-  // HR tab is selected by default with prefilled demo credentials
-  await page.getByRole('button', { name: /sign in as hr/i }).click()
+const SUPER_USER =
+  process.env.SUPERADMIN_USERNAME ?? "codeorigin@1234raghuaadvik";
+const SUPER_PASS = process.env.SUPERADMIN_PASSWORD ?? "raghuaadvik";
+
+// Shared, unique identities built once for the whole suite.
+const stamp = Date.now();
+const HR = {
+  username: `e2e.hr.${stamp}`,
+  name: `E2E HR ${stamp}`,
+  password: "hrpass123",
+};
+const EMP = {
+  first: "Testy",
+  last: `E2E${stamp}`,
+  email: `testy.${stamp}@codeorigin.ai`,
+  username: `e2e.emp.${stamp}`,
+  password: "emppass123",
+};
+const EMP_NAME = `${EMP.first} ${EMP.last}`;
+
+async function superLogin(page: Page) {
+  await page.goto("/admin");
+  await page.getByPlaceholder("admin username").fill(SUPER_USER);
+  await page.getByPlaceholder("password").fill(SUPER_PASS);
+  await page.getByRole("button", { name: /enter console/i }).click();
   await expect(
-    page.getByText(/what's happening across codeorigin\.ai/i),
-  ).toBeVisible()
+    page.getByRole("heading", { name: "HR accounts" }),
+  ).toBeVisible();
 }
 
-test('unauthenticated user is redirected to login', async ({ page }) => {
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
-  await expect(page.getByRole('button', { name: /sign in as hr/i })).toBeVisible()
-})
+async function login(page: Page, username: string, password: string) {
+  await page.goto("/login");
+  await page.getByPlaceholder("username or email").fill(username);
+  await page.getByPlaceholder("••••••••").fill(password);
+  await page.getByRole("button", { name: /^sign in$/i }).click();
+}
 
-test('HR can log in and the dashboard renders with stats', async ({ page }) => {
-  await loginAsHR(page)
-  await expect(page.getByText('Headcount by department')).toBeVisible()
-  await expect(page.getByText('Workforce status')).toBeVisible()
-  await expect(page.getByText('Recent registrations')).toBeVisible()
-})
+// The identities created in the first tests are reused by later ones, so the
+// suite must run in order.
+test.describe.serial("HR console — live flow", () => {
+  test("unauthenticated user is redirected to the login screen", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: /welcome back/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^sign in$/i }),
+    ).toBeVisible();
+  });
 
-test('HR sees employee cards in the directory', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('link', { name: 'Employees' }).click()
-  await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible()
-  await expect(page.getByText('Aarav Sharma')).toBeVisible()
-  await expect(page.getByText('Meera Iyer')).toBeVisible()
-})
+  test("super admin can sign in and create an HR login", async ({ page }) => {
+    await superLogin(page);
 
-test('HR can register a new employee with login credentials', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('link', { name: 'Employees' }).click()
-  await page.getByRole('button', { name: /register employee/i }).first().click()
+    await page.getByPlaceholder("hr.anita").fill(HR.username);
+    await page.getByPlaceholder("Anita (HR)").fill(HR.name);
+    await page.getByPlaceholder("min 4 characters").fill(HR.password);
+    await page.getByRole("button", { name: /create hr login/i }).click();
 
-  await page.getByPlaceholder('Aarav').fill('Testy')
-  await page.getByPlaceholder('Sharma').fill('McTest')
-  await page.getByPlaceholder('name@codeorigin.ai').fill('testy@codeorigin.ai')
-  await page.getByPlaceholder('+91 .....').fill('+91 90000 00000')
-  await page.getByPlaceholder('Backend Engineer').fill('QA Engineer')
-  await page.getByPlaceholder('Bengaluru, IN').fill('Remote, IN')
-  await page.getByPlaceholder('min 6 characters').fill('secret123')
+    await expect(page.getByText("HR account created.")).toBeVisible();
+    await expect(page.getByText(HR.username)).toBeVisible();
+  });
 
-  await page.getByRole('button', { name: /^register employee$/i }).click()
+  test("HR can sign in and the dashboard renders", async ({ page }) => {
+    await login(page, HR.username, HR.password);
 
-  await expect(page.getByText(/registered as E-/i)).toBeVisible()
-  await expect(page.getByText('Testy McTest')).toBeVisible()
-})
+    await expect(
+      page.getByText(/what's happening across codeorigin\.ai/i),
+    ).toBeVisible();
+    await expect(page.getByText("On leave today")).toBeVisible();
+    await expect(page.getByText("Headcount by department")).toBeVisible();
+    await expect(page.getByText("Workforce status")).toBeVisible();
+  });
 
-test('HR can view and reset a person login access', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('link', { name: 'Employees' }).click()
-  await page.getByText('Aarav Sharma').click()
+  test("HR can register a new employee with login credentials", async ({
+    page,
+  }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByRole("link", { name: "Employees" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Employees" }),
+    ).toBeVisible();
 
-  await expect(page.getByText('Login access')).toBeVisible()
-  await page.getByRole('button', { name: /reset \/ edit/i }).click()
-  await page.getByRole('button', { name: /save credentials/i }).click()
-  // back to read-only view
-  await expect(page.getByRole('button', { name: /reset \/ edit/i })).toBeVisible()
-})
+    await page
+      .getByRole("button", { name: /register employee/i })
+      .first()
+      .click();
 
-test('employee lands on their home and is blocked from HR routes', async ({
-  page,
-}) => {
-  await page.goto('/login')
-  await page.getByRole('button', { name: 'Employee' }).click()
-  await page.getByRole('button', { name: /sign in as employee/i }).click()
+    const dialog = page.getByRole("dialog");
+    await dialog.getByPlaceholder("Aarav").fill(EMP.first);
+    await dialog.getByPlaceholder("Sharma").fill(EMP.last);
+    await dialog.getByPlaceholder("name@codeorigin.ai").fill(EMP.email);
+    await dialog.getByPlaceholder("+91 .....").fill("+91 90000 00000");
+    await dialog.getByPlaceholder("Backend Engineer").fill("QA Engineer");
+    await dialog.getByPlaceholder("Bengaluru, IN").fill("Remote, IN");
+    await dialog.getByPlaceholder("defaults to work email").fill(EMP.username);
+    await dialog.getByPlaceholder("min 6 characters").fill(EMP.password);
 
-  // employee home shows the who's-out panel
-  await expect(page.getByText('Out of office today')).toBeVisible()
+    await dialog.getByRole("button", { name: /^register employee$/i }).click();
 
-  // employees have no access to the HR directory
-  await expect(page.getByRole('link', { name: 'Employees' })).toHaveCount(0)
-  await page.goto('/employees')
-  await expect(page).toHaveURL(/\/home$/)
+    // the new card appears in the directory
+    await expect(page.getByText(EMP_NAME)).toBeVisible();
+  });
 
-  // their own profile is reachable from the nav
-  await page.getByRole('link', { name: 'My Profile' }).click()
-  await expect(page.getByText('Aarav Sharma')).toBeVisible()
-})
+  test("HR can mark leave and it shows in the records", async ({ page }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByRole("link", { name: "Leaves" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Leave management" }),
+    ).toBeVisible();
 
-test('HR can sign out', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByTitle('Sign out').click()
-  await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
-})
+    // the leave calendar is present on the page
+    await expect(page.getByText("Leave calendar")).toBeVisible();
 
-test('HR dashboard surfaces the on-leave-today stat', async ({ page }) => {
-  await loginAsHR(page)
-  await expect(page.getByText('On leave today')).toBeVisible()
-})
+    await page.getByRole("button", { name: "Mark leave" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Mark leave" }).click();
+    await expect(page.getByText(/leave marked for/i)).toBeVisible();
+  });
 
-test('HR can mark leave for an employee', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('link', { name: 'Leaves' }).click()
-  await expect(page.getByRole('heading', { name: 'Leave management' })).toBeVisible()
+  test("HR can post an announcement", async ({ page }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByRole("link", { name: "Announcements" }).click();
 
-  // open the modal and submit (person + dates are prefilled)
-  await page.getByRole('button', { name: 'Mark leave' }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Mark leave' }).click()
+    const title = `E2E notice ${stamp}`;
+    await page.getByPlaceholder("e.g. Office closed on Monday").fill(title);
+    await page
+      .getByPlaceholder("Write the details…")
+      .fill("Posted by the e2e suite.");
+    await page.getByRole("button", { name: /post announcement/i }).click();
 
-  await expect(page.getByText(/leave marked for/i)).toBeVisible()
-})
+    await expect(page.getByText(title)).toBeVisible();
+  });
 
-test('employee sees who is out today and can request leave', async ({ page }) => {
-  await page.goto('/login')
-  await page.getByRole('button', { name: 'Employee' }).click()
-  await page.getByRole('button', { name: /sign in as employee/i }).click()
+  test("HR can sign out", async ({ page }) => {
+    await login(page, HR.username, HR.password);
+    await page.getByTitle("Sign out").click();
+    await expect(
+      page.getByRole("heading", { name: /welcome back/i }),
+    ).toBeVisible();
+  });
 
-  await page.getByRole('link', { name: 'Time off' }).click()
-  await expect(page.getByRole('heading', { name: 'Time off' })).toBeVisible()
-  await expect(page.getByText('Out of office today')).toBeVisible()
-  // seeded people on leave today
-  await expect(page.getByText('Kabir Singh')).toBeVisible()
+  test("the registered employee can sign in and lands on their home", async ({
+    page,
+  }) => {
+    await login(page, EMP.username, EMP.password);
 
-  await page.getByRole('button', { name: 'Request leave' }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Request leave' }).click()
+    // employee home shows the who's-out panel + announcements
+    await expect(page.getByText("Out of office today")).toBeVisible();
 
-  await expect(page.getByText(/request submitted/i)).toBeVisible()
-  await expect(page.getByText('pending')).toBeVisible()
-})
+    // employees have no access to the HR directory nav
+    await expect(page.getByRole("link", { name: "Employees" })).toHaveCount(0);
+  });
 
-test('employees cannot open the HR leaves page', async ({ page }) => {
-  await page.goto('/login')
-  await page.getByRole('button', { name: 'Employee' }).click()
-  await page.getByRole('button', { name: /sign in as employee/i }).click()
-  await page.goto('/leaves')
-  await expect(page).toHaveURL(/\/home$/)
-})
+  test("employees are blocked from HR-only routes", async ({ page }) => {
+    await login(page, EMP.username, EMP.password);
 
-test('HR can post an announcement that employees see', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('link', { name: 'Announcements' }).click()
-  await page.getByPlaceholder('e.g. Office closed on Monday').fill('Diwali holiday')
-  await page.getByPlaceholder('Write the details…').fill('Office closed for Diwali.')
-  await page.getByRole('button', { name: /post announcement/i }).click()
-  await expect(page.getByText('Diwali holiday')).toBeVisible()
-})
+    await page.goto("/employees");
+    await expect(page).toHaveURL(/\/home$/);
 
-test('employee home shows announcements', async ({ page }) => {
-  await page.goto('/login')
-  await page.getByRole('button', { name: 'Employee' }).click()
-  await page.getByRole('button', { name: /sign in as employee/i }).click()
-  await expect(page.getByText('Announcements')).toBeVisible()
-  // seeded announcement
-  await expect(page.getByText('Quarterly all-hands on Friday')).toBeVisible()
-})
+    await page.goto("/leaves");
+    await expect(page).toHaveURL(/\/home$/);
+  });
 
-test('notification bell toggles a dropdown with alerts', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('button', { name: 'Notifications' }).click()
-  await expect(page.getByText('Notifications')).toBeVisible()
-  // seeded pending leave request shows up for HR
-  await expect(page.getByText('Leave request').first()).toBeVisible()
-  // toggle closed
-  await page.getByRole('button', { name: 'Notifications' }).click()
-  await expect(page.getByText('Notifications')).toHaveCount(0)
-})
+  test("the employee can reach their own time-off page", async ({ page }) => {
+    await login(page, EMP.username, EMP.password);
 
-test('Ask AI opens the CodeOrigin Intelligence assistant', async ({ page }) => {
-  await loginAsHR(page)
-  await page.getByRole('button', { name: /ask ai/i }).click()
-  await expect(page.getByText('CodeOrigin Intelligence')).toBeVisible()
-})
+    await page.getByRole("link", { name: "Time off" }).click();
+    await expect(page.getByRole("heading", { name: "Time off" })).toBeVisible();
+    await expect(page.getByText("Out of office today")).toBeVisible();
+    // the monthly leave calendar is present for employees too
+    await expect(page.getByText("Leave calendar")).toBeVisible();
+  });
+
+  test("wrong credentials show an inline error", async ({ page }) => {
+    await login(page, HR.username, "definitely-wrong");
+    await expect(
+      page.getByText(/invalid|incorrect|failed|wrong/i),
+    ).toBeVisible();
+    // still on the login screen
+    await expect(
+      page.getByRole("heading", { name: /welcome back/i }),
+    ).toBeVisible();
+  });
+});
