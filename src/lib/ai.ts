@@ -17,10 +17,18 @@ export interface ChatMsg {
   content: string
 }
 
+// OpenRouter keys are "sk-or-v1-" + 64 hex chars. If someone pastes only the
+// hex part, restore the prefix so the request authenticates.
+function normalizeKey(raw: string | undefined) {
+  const t = (raw || '').trim()
+  return /^[0-9a-fA-F]{64}$/.test(t) ? `sk-or-v1-${t}` : t
+}
+
 // A key entered in the UI (localStorage) takes precedence; otherwise the .env
-// value is used. Both are trimmed so a stray newline can't corrupt the header.
+// value is used. Both are trimmed/normalized so a stray newline or a missing
+// prefix can't corrupt the Authorization header.
 export function getAIKey() {
-  return (localStorage.getItem(KEY_LS) || ENV_KEY || '').trim()
+  return normalizeKey(localStorage.getItem(KEY_LS) || ENV_KEY || '')
 }
 export function setAIKey(k: string) {
   if (k.trim()) localStorage.setItem(KEY_LS, k.trim())

@@ -97,7 +97,8 @@
       const loadLeaves=()=>{try{const r=localStorage.getItem(LS_LEAVES);if(r)return JSON.parse(r)}catch(e){}return SEED_LEAVES};
       const nextLeaveId=ls=>{const ns=ls.map(l=>parseInt((l.id||'').replace('L-',''),10)).filter(n=>!isNaN(n));return 'L-'+((ns.length?Math.max(...ns):5000)+1)};
       const AI_KEY_LS='co.hr.ai.key.v1', AI_MODEL_LS='co.hr.ai.model.v1';
-      const getAIKey=()=>localStorage.getItem(AI_KEY_LS)||'';
+      const normKey=k=>{const t=(k||'').trim();return /^[0-9a-fA-F]{64}$/.test(t)?'sk-or-v1-'+t:t};
+      const getAIKey=()=>normKey(localStorage.getItem(AI_KEY_LS)||'');
       const getAIModel=()=>localStorage.getItem(AI_MODEL_LS)||'openai/gpt-4o-mini';
       async function askAI(messages){
         const key=getAIKey(); if(!key) throw new Error('No API key connected.');
