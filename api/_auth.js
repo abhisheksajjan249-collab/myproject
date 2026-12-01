@@ -40,14 +40,20 @@ export function signToken(payload) {
   const body = Buffer.from(
     JSON.stringify({ ...payload, exp: Date.now() + 7 * 864e5 }),
   ).toString('base64url')
-  const sig = crypto.createHmac('sha256', SECRET).update(body).digest('base64url')
+  const sig = crypto
+    .createHmac('sha256', SECRET)
+    .update(body)
+    .digest('base64url')
   return `${body}.${sig}`
 }
 export function verifyToken(token) {
   if (!token) return null
   const [body, sig] = token.split('.')
   if (!body || !sig) return null
-  const expect = crypto.createHmac('sha256', SECRET).update(body).digest('base64url')
+  const expect = crypto
+    .createHmac('sha256', SECRET)
+    .update(body)
+    .digest('base64url')
   if (sig !== expect) return null
   try {
     const p = JSON.parse(Buffer.from(body, 'base64url').toString())
@@ -91,6 +97,19 @@ export async function ensureSchema() {
   await sql`create table if not exists announcements (
     id text primary key, title text not null, body text not null, tone text default 'info',
     author text default 'HR', created_at timestamptz default now())`
+  // ── Additive feature tables (safe create-if-not-exists) ───────────────────
+  await sql`create table if not exists feedback (
+    id text primary key, author_id text, author_name text, anonymous boolean default false,
+    category text default 'general', message text not null, status text default 'new',
+    hr_response text default '', created_at timestamptz default now())`
+  await sql`create table if not exists recognitions (
+    id text primary key, person_id text not null, category text default 'contribution',
+    message text not null, given_by text default 'HR', created_at timestamptz default now())`
+  await sql`create table if not exists hr_tasks (
+    id text primary key, title text not null, description text default '',
+    assignee text default '', related_person_id text, due_date date,
+    priority text default 'medium', status text default 'pending',
+    created_by text default '', created_at timestamptz default now())`
 
   // Column self-heal (for tables made by older schema versions) runs once per
   // process — these ALTERs are idempotent but add latency, so we gate them.
@@ -109,6 +128,7 @@ export async function ensureSchema() {
   await sql`alter table people add column if not exists duration_months integer`
   await sql`alter table people add column if not exists stipend integer`
   await sql`alter table people add column if not exists university text`
+  await sql`alter table people add column if not exists birth_date date`
   await sql`alter table leaves add column if not exists created_at timestamptz default now()`
   await sql`alter table leaves add column if not exists created_by text default 'hr'`
   await sql`alter table leaves add column if not exists reason text default ''`
@@ -127,9 +147,11 @@ export async function ensureSchema() {
 /** Create the super admin from env if none exists yet. */
 export async function ensureSuperAdmin() {
   if (!hasDb) return
-  const username = process.env.SUPERADMIN_USERNAME || 'codeorigin@1234raghuaadvik'
+  const username =
+    process.env.SUPERADMIN_USERNAME || 'codeorigin@1234raghuaadvik'
   const password = process.env.SUPERADMIN_PASSWORD || 'raghuaadvik'
-  const rows = await sql`select id from users where role = 'super_admin' limit 1`
+  const rows =
+    await sql`select id from users where role = 'super_admin' limit 1`
   if (rows.length === 0) {
     await sql`insert into users (id, username, password_hash, role, name)
       values (${'SA-' + Date.now()}, ${username}, ${hashPassword(password)}, 'super_admin', 'Super Admin')

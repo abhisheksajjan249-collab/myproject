@@ -5,6 +5,7 @@ import Login from './pages/Login'
 import SuperAdmin from './pages/SuperAdmin'
 import Dashboard from './pages/Dashboard'
 import Intelligence from './pages/Intelligence'
+import Engagement from './pages/Engagement'
 import Employees from './pages/Employees'
 import Interns from './pages/Interns'
 import Departments from './pages/Departments'
@@ -60,6 +61,7 @@ export default function App() {
           <>
             <Route path="/" element={<Dashboard />} />
             <Route path="/intelligence" element={<Intelligence />} />
+            <Route path="/engagement" element={<Engagement />} />
             <Route path="/employees" element={<Employees />} />
             <Route path="/interns" element={<Interns />} />
             <Route path="/departments" element={<Departments />} />

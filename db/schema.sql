@@ -60,3 +60,50 @@ create table if not exists announcements (
 
 create index if not exists idx_leaves_person on leaves(person_id);
 create index if not exists idx_leaves_dates on leaves(from_date, to_date);
+
+-- ── Engagement features (additive; auto-created by ensureSchema too) ─────────
+
+-- Optional birthday for celebration reminders (employee-managed).
+alter table people add column if not exists birth_date date;
+
+-- Employee feedback & suggestions. For anonymous submissions, author_id and
+-- author_name are NULL so there is no way to identify the submitter.
+create table if not exists feedback (
+  id          text primary key,
+  author_id   text,
+  author_name text,
+  anonymous   boolean default false,
+  category    text default 'general',
+  message     text not null,
+  status      text default 'new',
+  hr_response text default '',
+  created_at  timestamptz not null default now()
+);
+
+-- HR-issued recognition shown on employee profiles / the feed.
+create table if not exists recognitions (
+  id         text primary key,
+  person_id  text references people(id) on delete cascade,
+  category   text default 'contribution',
+  message    text not null,
+  given_by   text default 'HR',
+  created_at timestamptz not null default now()
+);
+
+-- HR tasks & reminders (document checks, probation reviews, follow-ups).
+create table if not exists hr_tasks (
+  id                text primary key,
+  title             text not null,
+  description       text default '',
+  assignee          text default '',
+  related_person_id text,
+  due_date          date,
+  priority          text default 'medium',
+  status            text default 'pending',
+  created_by        text default '',
+  created_at        timestamptz not null default now()
+);
+
+create index if not exists idx_recognitions_person on recognitions(person_id);
+create index if not exists idx_feedback_status on feedback(status);
+create index if not exists idx_tasks_status on hr_tasks(status);

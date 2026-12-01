@@ -24,6 +24,7 @@ export interface Person {
   location: string
   status: Status
   startDate: string // ISO date
+  birthDate?: string // ISO date (optional, employee-managed)
   avatarColor: string
   // login credentials (managed by HR). The API hashes the password server-side
   // and never returns it, so `password` is only set when creating/updating.
@@ -177,4 +178,99 @@ export interface SearchResponse {
   filters: SearchFilters
   count: number
   results: SearchResult[]
+}
+
+// ── Engagement / celebrations / recognition / feedback / tasks ──────────────
+
+export type FeedbackCategory = 'general' | 'workplace' | 'team' | 'suggestion'
+export type FeedbackStatus = 'new' | 'reviewing' | 'resolved'
+
+export interface Feedback {
+  id: string
+  anonymous: boolean
+  authorId?: string
+  authorName: string
+  category: FeedbackCategory
+  message: string
+  status: FeedbackStatus
+  hrResponse: string
+  createdAt: string
+}
+
+export type RecognitionCategory =
+  'teamwork' | 'innovation' | 'project' | 'leadership' | 'contribution'
+
+export interface Recognition {
+  id: string
+  personId: string
+  category: RecognitionCategory
+  message: string
+  givenBy: string
+  createdAt: string
+}
+
+export type TaskPriority = 'low' | 'medium' | 'high'
+export type TaskStatus = 'pending' | 'completed'
+
+export interface HrTask {
+  id: string
+  title: string
+  description: string
+  assignee: string
+  relatedPersonId?: string
+  dueDate: string
+  priority: TaskPriority
+  status: TaskStatus
+  createdBy: string
+  createdAt: string
+}
+
+export interface Celebration {
+  type: 'anniversary' | 'birthday'
+  personId: string
+  name: string
+  role: Role
+  department: string
+  date: string
+  daysUntil: number
+  years?: number
+}
+
+export interface TrackingItem {
+  type: 'probation' | 'internship'
+  personId: string
+  name: string
+  department: string
+  startDate: string
+  endDate: string
+  daysUntil: number
+  status: string
+}
+
+export interface EngagementResponse {
+  today: string
+  windowDays: number
+  celebrations: Celebration[]
+  tracking: TrackingItem[]
+  recentRegistrations: {
+    id: string
+    name: string
+    role: Role
+    department: string
+    createdAt: string
+  }[]
+  onLeaveToday: number
+  feedbackSummary: {
+    total: number
+    new: number
+    reviewing: number
+    resolved: number
+  }
+  tasksSummary: {
+    total: number
+    pending: number
+    completed: number
+    overdue: number
+  }
+  generatedAt: string
 }

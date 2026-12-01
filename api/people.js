@@ -23,6 +23,7 @@ function toPerson(r) {
     location: r.location,
     status: r.status,
     startDate: toISODate(r.start_date),
+    birthDate: toISODate(r.birth_date),
     avatarColor: r.avatar_color,
     username: r.username,
     employmentType: r.employment_type || undefined,
@@ -83,6 +84,27 @@ export default async function handler(req, res) {
             ),
           )
       }
+      return
+    }
+
+    // Employee self-service edit: an employee may update ONLY their own phone,
+    // location and birthday. HR-controlled fields (status, role, salary,
+    // department, credentials, …) are never editable this way.
+    if (req.method === 'PATCH' && !isStaff) {
+      const id = req.query?.id
+      if (id !== auth.sub) {
+        res.status(403).json({ error: 'You can only edit your own profile.' })
+        return
+      }
+      const b = readBody(req)
+      if (typeof b.phone === 'string')
+        await sql`update people set phone = ${b.phone.slice(0, 40)} where id = ${id}`
+      if (typeof b.location === 'string')
+        await sql`update people set location = ${b.location.slice(0, 120)} where id = ${id}`
+      if (b.birthDate !== undefined)
+        await sql`update people set birth_date = ${b.birthDate || null} where id = ${id}`
+      const rows = await sql`select * from people where id = ${id}`
+      res.status(200).json(rows[0] ? toPerson(rows[0]) : null)
       return
     }
 

@@ -1,12 +1,21 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { CalendarDays, Plus, UserCircle, Clock, CheckCircle2 } from 'lucide-react'
+import {
+  CalendarDays,
+  Plus,
+  UserCircle,
+  Clock,
+  CheckCircle2,
+} from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import Hero from '../components/Hero'
 import Avatar from '../components/Avatar'
 import AnnouncementList from '../components/AnnouncementList'
 import OnLeaveToday from '../components/OnLeaveToday'
+import MyCelebrations from '../components/employee/MyCelebrations'
+import MyRecognition from '../components/employee/MyRecognition'
+import FeedbackCard from '../components/employee/FeedbackCard'
 import { leavesOnDate, todayISO } from '../lib/leave'
 
 export default function Home() {
@@ -48,9 +57,24 @@ export default function Home() {
       {/* quick stats */}
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {[
-          { label: 'Out today', value: out.length, icon: CalendarDays, grad: 'from-brand-600 to-brand-400' },
-          { label: 'My pending', value: pending, icon: Clock, grad: 'from-amber-500 to-orange-400' },
-          { label: 'My approved', value: approved, icon: CheckCircle2, grad: 'from-emerald-500 to-teal-400' },
+          {
+            label: 'Out today',
+            value: out.length,
+            icon: CalendarDays,
+            grad: 'from-brand-600 to-brand-400',
+          },
+          {
+            label: 'My pending',
+            value: pending,
+            icon: Clock,
+            grad: 'from-amber-500 to-orange-400',
+          },
+          {
+            label: 'My approved',
+            value: approved,
+            icon: CheckCircle2,
+            grad: 'from-emerald-500 to-teal-400',
+          },
         ].map((s, i) => (
           <motion.div
             key={s.label}
@@ -59,15 +83,26 @@ export default function Home() {
             transition={{ delay: i * 0.06 }}
             className="card flex items-center gap-3 p-4"
           >
-            <div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${s.grad} text-white shadow-lg`}>
+            <div
+              className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${s.grad} text-white shadow-lg`}
+            >
               <s.icon size={20} />
             </div>
             <div>
-              <p className="text-2xl font-extrabold text-slate-900">{s.value}</p>
+              <p className="text-2xl font-extrabold text-slate-900">
+                {s.value}
+              </p>
               <p className="text-xs font-medium text-slate-500">{s.label}</p>
             </div>
           </motion.div>
         ))}
+      </div>
+
+      {/* Celebrations · recognition · feedback */}
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <MyCelebrations />
+        <MyRecognition />
+        <FeedbackCard />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">

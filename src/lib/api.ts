@@ -1,5 +1,12 @@
 // Typed client for the backend API. Attaches the auth token and parses errors.
-import type { InsightsResponse, SearchResponse } from '../types'
+import type {
+  InsightsResponse,
+  SearchResponse,
+  Feedback,
+  Recognition,
+  HrTask,
+  EngagementResponse,
+} from '../types'
 
 const TOKEN_LS = 'co.hr.token.v1'
 
@@ -94,4 +101,40 @@ export const api = {
     ),
   search: (query: string) =>
     request<SearchResponse>('POST', '/api/search', { query }),
+
+  // Engagement dashboard aggregate
+  engagement: (windowDays?: number) =>
+    request<EngagementResponse>(
+      'GET',
+      `/api/engagement${windowDays ? `?window=${windowDays}` : ''}`,
+    ),
+
+  // Feedback & suggestions
+  feedback: () => request<Feedback[]>('GET', '/api/feedback'),
+  submitFeedback: (d: {
+    category: string
+    message: string
+    anonymous: boolean
+  }) => request<Feedback>('POST', '/api/feedback', d),
+  updateFeedback: (id: string, d: { status?: string; hrResponse?: string }) =>
+    request<Feedback>('PATCH', `/api/feedback?id=${encodeURIComponent(id)}`, d),
+
+  // Recognition
+  recognitions: (mine?: boolean) =>
+    request<Recognition[]>('GET', `/api/recognitions${mine ? '?mine=1' : ''}`),
+  createRecognition: (d: {
+    personId: string
+    category: string
+    message: string
+  }) => request<Recognition>('POST', '/api/recognitions', d),
+  deleteRecognition: (id: string) =>
+    request('DELETE', `/api/recognitions?id=${encodeURIComponent(id)}`),
+
+  // HR tasks & reminders
+  tasks: () => request<HrTask[]>('GET', '/api/tasks'),
+  createTask: (d: Partial<HrTask>) => request<HrTask>('POST', '/api/tasks', d),
+  updateTask: (id: string, d: Partial<HrTask>) =>
+    request<HrTask>('PATCH', `/api/tasks?id=${encodeURIComponent(id)}`, d),
+  deleteTask: (id: string) =>
+    request('DELETE', `/api/tasks?id=${encodeURIComponent(id)}`),
 }

@@ -1,14 +1,18 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Mail,
   Phone,
   MapPin,
   Calendar,
+  Cake,
   Briefcase,
   Building2,
   GraduationCap,
   UserCog,
   Wallet,
+  Pencil,
+  Loader2,
 } from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import Avatar from '../components/Avatar'
@@ -17,8 +21,39 @@ import PageHeader from '../components/PageHeader'
 import { formatDate, formatINR, tenure } from '../lib/format'
 
 export default function MyProfile() {
-  const { session, getPerson } = useHR()
+  const { session, getPerson, updatePerson } = useHR()
   const person = session?.personId ? getPerson(session.personId) : undefined
+
+  const [editing, setEditing] = useState(false)
+  const [phone, setPhone] = useState('')
+  const [location, setLocation] = useState('')
+  const [birthDate, setBirthDate] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  function startEdit() {
+    if (!person) return
+    setPhone(person.phone || '')
+    setLocation(person.location || '')
+    setBirthDate(person.birthDate || '')
+    setMsg('')
+    setEditing(true)
+  }
+
+  async function save() {
+    if (!person) return
+    setSaving(true)
+    setMsg('')
+    try {
+      await updatePerson(person.id, { phone, location, birthDate })
+      setEditing(false)
+      setMsg('Profile updated.')
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Failed to update profile.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   if (!person) {
     return (
@@ -37,7 +72,16 @@ export default function MyProfile() {
     { icon: Building2, label: 'Department', value: person.department },
     { icon: Briefcase, label: 'Position', value: person.position },
     { icon: MapPin, label: 'Location', value: person.location },
-    { icon: Calendar, label: 'Start date', value: formatDate(person.startDate) },
+    {
+      icon: Calendar,
+      label: 'Start date',
+      value: formatDate(person.startDate),
+    },
+    {
+      icon: Cake,
+      label: 'Birthday',
+      value: person.birthDate ? formatDate(person.birthDate) : '—',
+    },
   ]
   const extra =
     person.role === 'employee'
@@ -47,7 +91,11 @@ export default function MyProfile() {
             label: 'Employment type',
             value: person.employmentType?.replace('_', ' ') ?? '—',
           },
-          { icon: Wallet, label: 'Annual CTC', value: formatINR(person.salary) },
+          {
+            icon: Wallet,
+            label: 'Annual CTC',
+            value: formatINR(person.salary),
+          },
           { icon: UserCog, label: 'Manager', value: person.manager || '—' },
         ]
       : [
@@ -60,7 +108,9 @@ export default function MyProfile() {
           {
             icon: Calendar,
             label: 'Duration',
-            value: person.durationMonths ? `${person.durationMonths} months` : '—',
+            value: person.durationMonths
+              ? `${person.durationMonths} months`
+              : '—',
           },
           { icon: Wallet, label: 'Stipend', value: formatINR(person.stipend) },
         ]
@@ -69,7 +119,14 @@ export default function MyProfile() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="My Profile"
-        subtitle="Your details as recorded by HR. Contact HR to request changes."
+        subtitle="Your details as recorded by HR. You can update your contact info and birthday."
+        action={
+          !editing && (
+            <button onClick={startEdit} className="btn-ghost">
+              <Pencil size={16} /> Edit my info
+            </button>
+          )
+        }
       />
 
       <motion.div
@@ -127,6 +184,72 @@ export default function MyProfile() {
               </div>
             ))}
           </div>
+
+          {editing && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="mt-6 overflow-hidden rounded-2xl border border-brand-100 bg-brand-50/40 p-5"
+            >
+              <p className="mb-3 text-sm font-semibold text-slate-700">
+                Edit your contact details
+              </p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="label">Phone</label>
+                  <input
+                    className="input"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 ....."
+                  />
+                </div>
+                <div>
+                  <label className="label">Location</label>
+                  <input
+                    className="input"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="City, Country"
+                  />
+                </div>
+                <div>
+                  <label className="label">Birthday</label>
+                  <input
+                    type="date"
+                    className="input"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center gap-2">
+                <button
+                  onClick={save}
+                  disabled={saving}
+                  className="btn-primary"
+                >
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : null}
+                  Save changes
+                </button>
+                <button
+                  onClick={() => setEditing(false)}
+                  className="btn-ghost"
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {msg && !editing && (
+            <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
+              {msg}
+            </p>
+          )}
 
           <div className="mt-8 border-t border-slate-100 pt-5 text-sm text-slate-400">
             {tenure(person.startDate)} with CodeOrigin.AI

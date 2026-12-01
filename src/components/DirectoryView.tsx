@@ -18,16 +18,39 @@ export default function DirectoryView({ role }: { role: Role }) {
   const [localQuery, setLocalQuery] = useState('')
   const [dept, setDept] = useState<string>('all')
   const [status, setStatus] = useState<string>('all')
+  const [pos, setPos] = useState('')
+  const [year, setYear] = useState<string>('all')
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState('')
 
   const query = (globalQuery || localQuery).toLowerCase()
 
+  // Distinct joining years present in this role's directory (newest first).
+  const years = useMemo(
+    () =>
+      [
+        ...new Set(
+          people
+            .filter((p) => p.role === role)
+            .map((p) => (p.startDate || '').slice(0, 4))
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => (a < b ? 1 : -1)),
+    [people, role],
+  )
+
   const filtered = useMemo(() => {
+    const posQ = pos.trim().toLowerCase()
     return people
       .filter((p) => p.role === role)
       .filter((p) => (dept === 'all' ? true : p.department === dept))
       .filter((p) => (status === 'all' ? true : p.status === status))
+      .filter((p) =>
+        year === 'all' ? true : (p.startDate || '').slice(0, 4) === year,
+      )
+      .filter((p) =>
+        !posQ ? true : (p.position || '').toLowerCase().includes(posQ),
+      )
       .filter((p) => {
         if (!query) return true
         return [
@@ -42,7 +65,7 @@ export default function DirectoryView({ role }: { role: Role }) {
           .toLowerCase()
           .includes(query)
       })
-  }, [people, role, dept, status, query])
+  }, [people, role, dept, status, year, pos, query])
 
   const label = role === 'employee' ? 'Employees' : 'Interns'
   const singular = role === 'employee' ? 'employee' : 'intern'
@@ -90,7 +113,10 @@ export default function DirectoryView({ role }: { role: Role }) {
           />
         </div>
         <div className="flex items-center gap-2">
-          <SlidersHorizontal size={16} className="hidden text-slate-400 sm:block" />
+          <SlidersHorizontal
+            size={16}
+            className="hidden text-slate-400 sm:block"
+          />
           <select
             value={dept}
             onChange={(e) => setDept(e.target.value)}
@@ -115,6 +141,24 @@ export default function DirectoryView({ role }: { role: Role }) {
               </option>
             ))}
           </select>
+          <select
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            className="input w-auto"
+          >
+            <option value="all">Any joining year</option>
+            {years.map((y) => (
+              <option key={y} value={y}>
+                Joined {y}
+              </option>
+            ))}
+          </select>
+          <input
+            value={pos}
+            onChange={(e) => setPos(e.target.value)}
+            placeholder="Designation…"
+            className="input w-auto sm:w-40"
+          />
         </div>
       </div>
 
@@ -130,7 +174,9 @@ export default function DirectoryView({ role }: { role: Role }) {
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-slate-400">
             <Users2 size={26} />
           </div>
-          <p className="font-semibold text-slate-700">No {label.toLowerCase()} found</p>
+          <p className="font-semibold text-slate-700">
+            No {label.toLowerCase()} found
+          </p>
           <p className="max-w-xs text-sm text-slate-500">
             Try adjusting your filters, or register a new {singular} to get
             started.

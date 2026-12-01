@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
   Sparkles,
+  HeartHandshake,
   Users,
   GraduationCap,
   Building2,
@@ -19,6 +20,7 @@ import { useHR } from '../context/HRContext'
 const hrNav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/intelligence', label: 'AI Intelligence', icon: Sparkles },
+  { to: '/engagement', label: 'Engagement', icon: HeartHandshake },
   { to: '/employees', label: 'Employees', icon: Users },
   { to: '/interns', label: 'Interns', icon: GraduationCap },
   { to: '/departments', label: 'Departments', icon: Building2 },

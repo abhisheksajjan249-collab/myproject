@@ -260,3 +260,80 @@ test.describe.serial('AI HR Intelligence', () => {
     await expect(page).toHaveURL(/\/home$/)
   })
 })
+
+// Engagement features — reuses the HR + employee created in the first serial
+// block. These need DATABASE_URL (no AI key required). Recognition and feedback
+// write real rows (timestamped), so they are safe to re-run.
+test.describe.serial('Engagement & employee self-service', () => {
+  test('HR can open Engagement and see all sections', async ({ page }) => {
+    await login(page, HR.username, HR.password)
+    await page.getByRole('link', { name: 'Engagement' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Employee Engagement' }),
+    ).toBeVisible()
+    await expect(page.getByText('Upcoming celebrations')).toBeVisible()
+    await expect(
+      page.getByText('Probation & internship tracking'),
+    ).toBeVisible()
+    await expect(page.getByText('Recognition & appreciation')).toBeVisible()
+    await expect(page.getByText('HR tasks & reminders')).toBeVisible()
+    await expect(page.getByText('Feedback & suggestions')).toBeVisible()
+  })
+
+  test('HR can create a reminder task', async ({ page }) => {
+    await login(page, HR.username, HR.password)
+    await page.getByRole('link', { name: 'Engagement' }).click()
+    await page.getByRole('button', { name: /new task/i }).click()
+    const title = `Verify documents ${stamp}`
+    await page.getByPlaceholder(/Task title/i).fill(title)
+    await page.getByRole('button', { name: /add task/i }).click()
+    await expect(page.getByText(title)).toBeVisible()
+  })
+
+  test('HR can recognize the registered employee', async ({ page }) => {
+    await login(page, HR.username, HR.password)
+    await page.getByRole('link', { name: 'Engagement' }).click()
+    await page.getByRole('combobox').first().selectOption({ label: EMP_NAME })
+    await page
+      .getByPlaceholder(/Why are you recognizing/i)
+      .fill('Great work on the QA suite')
+    await page.getByRole('button', { name: /recognize/i }).click()
+    await expect(page.getByText('Great work on the QA suite')).toBeVisible()
+  })
+
+  test('employee can submit feedback and update their birthday', async ({
+    page,
+  }) => {
+    await login(page, EMP.username, EMP.password)
+
+    // employee home shows the new widgets
+    await expect(page.getByText('Your celebrations')).toBeVisible()
+    await expect(page.getByText('My recognition')).toBeVisible()
+
+    // submit feedback
+    await page
+      .getByPlaceholder(/What would you like to share/i)
+      .fill('Can we have standing desks?')
+    await page.getByRole('button', { name: /send feedback/i }).click()
+    await expect(page.getByText(/your feedback was sent/i)).toBeVisible()
+
+    // update birthday on the profile
+    await page.getByRole('link', { name: 'My Profile' }).click()
+    await page.getByRole('button', { name: /edit my info/i }).click()
+    await page.locator('input[type="date"]').fill('1998-05-20')
+    await page.getByRole('button', { name: /save changes/i }).click()
+    await expect(page.getByText(/profile updated/i)).toBeVisible()
+  })
+
+  test('the recognized employee sees it on their home', async ({ page }) => {
+    await login(page, EMP.username, EMP.password)
+    await expect(page.getByText('Great work on the QA suite')).toBeVisible()
+  })
+
+  test('employees cannot reach the Engagement dashboard', async ({ page }) => {
+    await login(page, EMP.username, EMP.password)
+    await expect(page.getByRole('link', { name: 'Engagement' })).toHaveCount(0)
+    await page.goto('/engagement')
+    await expect(page).toHaveURL(/\/home$/)
+  })
+})
