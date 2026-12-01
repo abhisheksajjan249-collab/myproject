@@ -26,8 +26,22 @@ export function setAIKey(k: string) {
   if (k.trim()) localStorage.setItem(KEY_LS, k.trim())
   else localStorage.removeItem(KEY_LS)
 }
+export function clearSavedKey() {
+  localStorage.removeItem(KEY_LS)
+}
 export function hasAIKey() {
   return Boolean(getAIKey())
+}
+/** Where the active key comes from — helps debug precedence. */
+export function keySource(): 'saved' | 'env' | 'none' {
+  if (localStorage.getItem(KEY_LS)) return 'saved'
+  if (ENV_KEY) return 'env'
+  return 'none'
+}
+export function maskedKey() {
+  const k = getAIKey()
+  if (!k) return ''
+  return k.length > 12 ? `${k.slice(0, 8)}…${k.slice(-4)}` : '••••'
 }
 export function getAIModel() {
   return (localStorage.getItem(MODEL_LS) || ENV_MODEL || DEFAULT_MODEL).trim()

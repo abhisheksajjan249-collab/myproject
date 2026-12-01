@@ -618,9 +618,11 @@
                   <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/15 text-brand-300"><Ic n="key" size={26}/></div>
                   <div><h3 className="font-bold text-white">Connect AI</h3><p className="mx-auto mt-1 max-w-xs text-sm text-slate-400">Paste your OpenRouter API key. It is stored only in this browser.</p></div>
                   <div className="w-full space-y-2 text-left">
-                    <input type="password" className={inputCls} placeholder="sk-or-..." value={keyInput} onChange={e=>setKeyInput(e.target.value)}/>
+                    {getAIKey()&&<div className="rounded-xl bg-white/5 px-3 py-2 text-xs text-slate-400">Active key <b className="font-mono text-slate-200">{getAIKey().length>12?getAIKey().slice(0,8)+'…'+getAIKey().slice(-4):'••••'}</b> saved in this browser.</div>}
+                    <input type="password" className={inputCls} placeholder="sk-or-v1-..." value={keyInput} onChange={e=>setKeyInput(e.target.value)}/>
                     <input className={inputCls} placeholder="model (e.g. openai/gpt-4o-mini)" value={model} onChange={e=>setModel(e.target.value)}/>
-                    <button onClick={connect} disabled={!keyInput.trim()} className={btnPrimary+' w-full'}>Connect</button>
+                    <button onClick={connect} disabled={!keyInput.trim()} className={btnPrimary+' w-full'}>Save &amp; connect</button>
+                    {getAIKey()&&<button onClick={()=>{localStorage.removeItem(AI_KEY_LS);setConnected(!!getAIKey())}} className={btnGhost+' w-full'}>Clear saved key</button>}
                   </div>
                 </div>
               ):(

@@ -4,9 +4,11 @@ import { Sparkles, X, Send, Loader2, KeyRound, Trash2 } from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import {
   askAI,
-  getAIKey,
+  clearSavedKey,
   getAIModel,
   hasAIKey,
+  keySource,
+  maskedKey,
   setAIKey,
   setAIModel,
   type ChatMsg,
@@ -178,10 +180,18 @@ export default function AIAssistant({
                   </p>
                 </div>
                 <div className="w-full space-y-2 text-left">
+                  {keySource() !== 'none' && (
+                    <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                      Active key <b className="font-mono text-slate-700">{maskedKey()}</b>{' '}
+                      from <b>{keySource() === 'saved' ? 'this browser' : '.env'}</b>.
+                      {keySource() === 'saved' &&
+                        ' A saved key overrides .env — clear it to use .env.'}
+                    </div>
+                  )}
                   <input
                     type="password"
                     className="input"
-                    placeholder="sk-or-..."
+                    placeholder="sk-or-v1-..."
                     value={keyInput}
                     onChange={(e) => setKeyInput(e.target.value)}
                   />
@@ -196,8 +206,19 @@ export default function AIAssistant({
                     disabled={!keyInput.trim()}
                     className="btn-primary w-full"
                   >
-                    Connect
+                    Save & connect
                   </button>
+                  {keySource() === 'saved' && (
+                    <button
+                      onClick={() => {
+                        clearSavedKey()
+                        setConnected(hasAIKey())
+                      }}
+                      className="btn-ghost w-full"
+                    >
+                      Clear saved key & use .env
+                    </button>
+                  )}
                 </div>
               </div>
             ) : (
