@@ -104,9 +104,14 @@ export default function SuperAdmin() {
   // ---- Super-admin login screen ----
   if (!isSuper) {
     return (
-      <div className="grid min-h-[100dvh] place-items-center bg-ink-900 p-6">
+      <div
+        className="grid min-h-[100dvh] place-items-center bg-ink-900 bg-cover bg-center bg-no-repeat p-6"
+        style={{ backgroundImage: "url('/login-bg.png')" }}
+      >
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -left-20 top-10 h-80 w-80 rounded-full bg-brand-600/30 blur-3xl" />
+          <div className="absolute inset-0 bg-ink-900/70" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-900/80 via-transparent to-ink-900/40" />
+          <div className="absolute -left-20 top-10 h-80 w-80 rounded-full bg-brand-600/25 blur-3xl" />
           <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-accent-500/20 blur-3xl" />
         </div>
         <motion.form

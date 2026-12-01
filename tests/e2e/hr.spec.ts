@@ -337,3 +337,21 @@ test.describe.serial('Engagement & employee self-service', () => {
     await expect(page).toHaveURL(/\/home$/)
   })
 })
+
+// Login visual: the sunset office background is served and applied. Needs only
+// the dev server (no DB) since /login renders without a backend call.
+test.describe('Login appearance', () => {
+  test('the login page uses the sunset background image', async ({ page }) => {
+    await page.goto('/login')
+    // the asset is served
+    const resp = await page.request.get('/login-bg.png')
+    expect(resp.ok()).toBeTruthy()
+    // and it is applied as a background somewhere on the page
+    const applied = await page.evaluate(() =>
+      [...document.querySelectorAll('*')].some((el) =>
+        getComputedStyle(el).backgroundImage.includes('login-bg.png'),
+      ),
+    )
+    expect(applied).toBe(true)
+  })
+})

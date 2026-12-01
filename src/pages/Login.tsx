@@ -79,14 +79,16 @@ export default function Login() {
   }
 
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden bg-ink-900 text-white">
-      {/* Animated aurora backdrop */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-grid bg-[length:34px_34px] opacity-30" />
-        <div className="absolute -left-24 top-[-10%] h-[28rem] w-[28rem] rounded-full bg-brand-600/40 blur-[130px] [animation:aurora_18s_ease-in-out_infinite]" />
-        <div className="absolute bottom-[-18%] right-[-8%] h-[30rem] w-[30rem] rounded-full bg-accent-500/30 blur-[130px] [animation:aurora2_22s_ease-in-out_infinite]" />
-        <div className="absolute left-1/2 top-1/3 h-72 w-72 rounded-full bg-sky-500/15 blur-[130px] [animation:aurora_26s_ease-in-out_infinite]" />
-      </div>
+    <div
+      className="relative min-h-[100dvh] overflow-hidden bg-ink-900 bg-cover bg-center bg-no-repeat text-white"
+      style={{ backgroundImage: "url('/login-bg.png')" }}
+    >
+      {/* Readability overlays over the photo (keeps the warm centre glowing
+          while darkening the brand text + card areas on the sides). */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink-900/90 via-ink-900/45 to-ink-900/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-900/85 via-transparent to-ink-900/35" />
+      {/* subtle brand glow to tie it into the theme */}
+      <div className="pointer-events-none absolute -left-24 top-[-10%] h-[26rem] w-[26rem] rounded-full bg-brand-600/20 blur-[130px] [animation:aurora_20s_ease-in-out_infinite]" />
 
       <div className="relative mx-auto grid min-h-[100dvh] w-full max-w-6xl grid-cols-1 items-center gap-8 px-5 py-10 lg:grid-cols-2 lg:gap-16 lg:px-10">
         {/* ── Brand showcase (desktop) ── */}
