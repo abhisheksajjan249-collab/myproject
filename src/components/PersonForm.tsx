@@ -1,95 +1,96 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Loader2, KeyRound, RefreshCw } from 'lucide-react'
-import type { Department, NewPerson, Role } from '../types'
-import { DEPARTMENTS } from '../data/mockData'
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Loader2, KeyRound, RefreshCw } from "lucide-react";
+import type { Department, NewPerson, Role } from "../types";
+import { DEPARTMENTS } from "../data/mockData";
+import { todayISO } from "../lib/leave";
 
-type Errors = Partial<Record<string, string>>
+type Errors = Partial<Record<string, string>>;
 
 function genPassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   return Array.from(
     { length: 10 },
     () => chars[Math.floor(Math.random() * chars.length)],
-  ).join('')
+  ).join("");
 }
 
 const emptyForm = (role: Role): NewPerson => ({
   role,
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: '',
-  department: 'Engineering',
-  position: '',
-  location: '',
-  status: 'onboarding',
-  startDate: new Date().toISOString().slice(0, 10),
-  username: '',
-  password: '',
-  employmentType: role === 'employee' ? 'full_time' : undefined,
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  department: "Engineering",
+  position: "",
+  location: "",
+  status: "onboarding",
+  startDate: todayISO(),
+  username: "",
+  password: "",
+  employmentType: role === "employee" ? "full_time" : undefined,
   salary: undefined,
-  manager: '',
-  mentor: role === 'intern' ? '' : undefined,
-  durationMonths: role === 'intern' ? 6 : undefined,
+  manager: "",
+  mentor: role === "intern" ? "" : undefined,
+  durationMonths: role === "intern" ? 6 : undefined,
   stipend: undefined,
-  university: role === 'intern' ? '' : undefined,
-})
+  university: role === "intern" ? "" : undefined,
+});
 
 export default function PersonForm({
   role,
   onSubmit,
   onCancel,
 }: {
-  role: Role
-  onSubmit: (data: NewPerson) => void
-  onCancel: () => void
+  role: Role;
+  onSubmit: (data: NewPerson) => void;
+  onCancel: () => void;
 }) {
-  const [form, setForm] = useState<NewPerson>(() => emptyForm(role))
-  const [errors, setErrors] = useState<Errors>({})
-  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState<NewPerson>(() => emptyForm(role));
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
 
   function set<K extends keyof NewPerson>(key: K, value: NewPerson[K]) {
-    setForm((f) => ({ ...f, [key]: value }))
-    setErrors((e) => ({ ...e, [key]: undefined }))
+    setForm((f) => ({ ...f, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
   }
 
   function validate(): boolean {
-    const e: Errors = {}
-    if (!form.firstName.trim()) e.firstName = 'Required'
-    if (!form.lastName.trim()) e.lastName = 'Required'
-    if (!form.email.trim()) e.email = 'Required'
+    const e: Errors = {};
+    if (!form.firstName.trim()) e.firstName = "Required";
+    if (!form.lastName.trim()) e.lastName = "Required";
+    if (!form.email.trim()) e.email = "Required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      e.email = 'Enter a valid email'
-    if (!form.phone.trim()) e.phone = 'Required'
-    if (!form.position.trim()) e.position = 'Required'
-    if (!form.location.trim()) e.location = 'Required'
-    if (!form.startDate) e.startDate = 'Required'
-    if (role === 'intern') {
-      if (!form.mentor?.trim()) e.mentor = 'Required'
-      if (!form.university?.trim()) e.university = 'Required'
+      e.email = "Enter a valid email";
+    if (!form.phone.trim()) e.phone = "Required";
+    if (!form.position.trim()) e.position = "Required";
+    if (!form.location.trim()) e.location = "Required";
+    if (!form.startDate) e.startDate = "Required";
+    if (role === "intern") {
+      if (!form.mentor?.trim()) e.mentor = "Required";
+      if (!form.university?.trim()) e.university = "Required";
     }
     if (!form.password || form.password.length < 6)
-      e.password = 'Min 6 characters'
-    setErrors(e)
-    return Object.keys(e).length === 0
+      e.password = "Min 6 characters";
+    setErrors(e);
+    return Object.keys(e).length === 0;
   }
 
   async function handleSubmit(ev: React.FormEvent) {
-    ev.preventDefault()
-    if (!validate()) return
-    setSaving(true)
+    ev.preventDefault();
+    if (!validate()) return;
+    setSaving(true);
     // simulate async save for nice UX; swap for API call later
-    await new Promise((r) => setTimeout(r, 650))
+    await new Promise((r) => setTimeout(r, 650));
     // default the username to the work email when left blank
     onSubmit({
       ...form,
-      username: (form.username || '').trim() || form.email.trim(),
-    })
+      username: (form.username || "").trim() || form.email.trim(),
+    });
   }
 
   const field = (name: string) =>
-    `input ${errors[name] ? 'border-rose-400 ring-4 ring-rose-500/10' : ''}`
+    `input ${errors[name] ? "border-rose-400 ring-4 ring-rose-500/10" : ""}`;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -97,9 +98,9 @@ export default function PersonForm({
         <div>
           <label className="label">First name</label>
           <input
-            className={field('firstName')}
+            className={field("firstName")}
             value={form.firstName}
-            onChange={(e) => set('firstName', e.target.value)}
+            onChange={(e) => set("firstName", e.target.value)}
             placeholder="Aarav"
           />
           {errors.firstName && <Err msg={errors.firstName} />}
@@ -107,9 +108,9 @@ export default function PersonForm({
         <div>
           <label className="label">Last name</label>
           <input
-            className={field('lastName')}
+            className={field("lastName")}
             value={form.lastName}
-            onChange={(e) => set('lastName', e.target.value)}
+            onChange={(e) => set("lastName", e.target.value)}
             placeholder="Sharma"
           />
           {errors.lastName && <Err msg={errors.lastName} />}
@@ -117,9 +118,9 @@ export default function PersonForm({
         <div>
           <label className="label">Work email</label>
           <input
-            className={field('email')}
+            className={field("email")}
             value={form.email}
-            onChange={(e) => set('email', e.target.value)}
+            onChange={(e) => set("email", e.target.value)}
             placeholder="name@codeorigin.ai"
           />
           {errors.email && <Err msg={errors.email} />}
@@ -127,9 +128,9 @@ export default function PersonForm({
         <div>
           <label className="label">Phone</label>
           <input
-            className={field('phone')}
+            className={field("phone")}
             value={form.phone}
-            onChange={(e) => set('phone', e.target.value)}
+            onChange={(e) => set("phone", e.target.value)}
             placeholder="+91 ....."
           />
           {errors.phone && <Err msg={errors.phone} />}
@@ -142,7 +143,7 @@ export default function PersonForm({
           <select
             className="input"
             value={form.department}
-            onChange={(e) => set('department', e.target.value as Department)}
+            onChange={(e) => set("department", e.target.value as Department)}
           >
             {DEPARTMENTS.map((d) => (
               <option key={d}>{d}</option>
@@ -151,14 +152,14 @@ export default function PersonForm({
         </div>
         <div>
           <label className="label">
-            {role === 'employee' ? 'Position' : 'Role / Position'}
+            {role === "employee" ? "Position" : "Role / Position"}
           </label>
           <input
-            className={field('position')}
+            className={field("position")}
             value={form.position}
-            onChange={(e) => set('position', e.target.value)}
+            onChange={(e) => set("position", e.target.value)}
             placeholder={
-              role === 'employee' ? 'Backend Engineer' : 'Frontend Intern'
+              role === "employee" ? "Backend Engineer" : "Frontend Intern"
             }
           />
           {errors.position && <Err msg={errors.position} />}
@@ -166,9 +167,9 @@ export default function PersonForm({
         <div>
           <label className="label">Location</label>
           <input
-            className={field('location')}
+            className={field("location")}
             value={form.location}
-            onChange={(e) => set('location', e.target.value)}
+            onChange={(e) => set("location", e.target.value)}
             placeholder="Bengaluru, IN"
           />
           {errors.location && <Err msg={errors.location} />}
@@ -177,15 +178,15 @@ export default function PersonForm({
           <label className="label">Start date</label>
           <input
             type="date"
-            className={field('startDate')}
+            className={field("startDate")}
             value={form.startDate}
-            onChange={(e) => set('startDate', e.target.value)}
+            onChange={(e) => set("startDate", e.target.value)}
           />
           {errors.startDate && <Err msg={errors.startDate} />}
         </div>
       </section>
 
-      {role === 'employee' ? (
+      {role === "employee" ? (
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="label">Employment type</label>
@@ -194,8 +195,8 @@ export default function PersonForm({
               value={form.employmentType}
               onChange={(e) =>
                 set(
-                  'employmentType',
-                  e.target.value as NewPerson['employmentType'],
+                  "employmentType",
+                  e.target.value as NewPerson["employmentType"],
                 )
               }
             >
@@ -209,9 +210,12 @@ export default function PersonForm({
             <input
               type="number"
               className="input"
-              value={form.salary ?? ''}
+              value={form.salary ?? ""}
               onChange={(e) =>
-                set('salary', e.target.value ? Number(e.target.value) : undefined)
+                set(
+                  "salary",
+                  e.target.value ? Number(e.target.value) : undefined,
+                )
               }
               placeholder="2400000"
             />
@@ -220,8 +224,8 @@ export default function PersonForm({
             <label className="label">Reporting manager</label>
             <input
               className="input"
-              value={form.manager ?? ''}
-              onChange={(e) => set('manager', e.target.value)}
+              value={form.manager ?? ""}
+              onChange={(e) => set("manager", e.target.value)}
               placeholder="Nikhil Rao"
             />
           </div>
@@ -231,9 +235,9 @@ export default function PersonForm({
           <div>
             <label className="label">Mentor</label>
             <input
-              className={field('mentor')}
-              value={form.mentor ?? ''}
-              onChange={(e) => set('mentor', e.target.value)}
+              className={field("mentor")}
+              value={form.mentor ?? ""}
+              onChange={(e) => set("mentor", e.target.value)}
               placeholder="Assigned mentor"
             />
             {errors.mentor && <Err msg={errors.mentor} />}
@@ -241,9 +245,9 @@ export default function PersonForm({
           <div>
             <label className="label">University / College</label>
             <input
-              className={field('university')}
-              value={form.university ?? ''}
-              onChange={(e) => set('university', e.target.value)}
+              className={field("university")}
+              value={form.university ?? ""}
+              onChange={(e) => set("university", e.target.value)}
               placeholder="IIT Bombay"
             />
             {errors.university && <Err msg={errors.university} />}
@@ -253,10 +257,10 @@ export default function PersonForm({
             <input
               type="number"
               className="input"
-              value={form.durationMonths ?? ''}
+              value={form.durationMonths ?? ""}
               onChange={(e) =>
                 set(
-                  'durationMonths',
+                  "durationMonths",
                   e.target.value ? Number(e.target.value) : undefined,
                 )
               }
@@ -268,9 +272,12 @@ export default function PersonForm({
             <input
               type="number"
               className="input"
-              value={form.stipend ?? ''}
+              value={form.stipend ?? ""}
               onChange={(e) =>
-                set('stipend', e.target.value ? Number(e.target.value) : undefined)
+                set(
+                  "stipend",
+                  e.target.value ? Number(e.target.value) : undefined,
+                )
               }
               placeholder="35000"
             />
@@ -291,8 +298,8 @@ export default function PersonForm({
             <label className="label">Username</label>
             <input
               className="input"
-              value={form.username || ''}
-              onChange={(e) => set('username', e.target.value)}
+              value={form.username || ""}
+              onChange={(e) => set("username", e.target.value)}
               placeholder="defaults to work email"
             />
           </div>
@@ -300,14 +307,14 @@ export default function PersonForm({
             <label className="label">Temporary password</label>
             <div className="flex gap-2">
               <input
-                className={field('password')}
-                value={form.password || ''}
-                onChange={(e) => set('password', e.target.value)}
+                className={field("password")}
+                value={form.password || ""}
+                onChange={(e) => set("password", e.target.value)}
                 placeholder="min 6 characters"
               />
               <button
                 type="button"
-                onClick={() => set('password', genPassword())}
+                onClick={() => set("password", genPassword())}
                 className="btn-ghost shrink-0 px-3"
                 title="Generate password"
               >
@@ -334,12 +341,12 @@ export default function PersonForm({
               <Loader2 size={16} className="animate-spin" /> Saving…
             </>
           ) : (
-            <>Register {role === 'employee' ? 'employee' : 'intern'}</>
+            <>Register {role === "employee" ? "employee" : "intern"}</>
           )}
         </motion.button>
       </div>
     </form>
-  )
+  );
 }
 
 function Err({ msg }: { msg: string }) {
@@ -351,5 +358,5 @@ function Err({ msg }: { msg: string }) {
     >
       {msg}
     </motion.p>
-  )
+  );
 }

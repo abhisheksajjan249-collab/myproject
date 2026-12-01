@@ -88,7 +88,7 @@
       const loadSession = () => { try{const r=localStorage.getItem(LS_SESSION); if(r) return JSON.parse(r)}catch(e){} return null };
       const genPw=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';return Array.from({length:10},()=>c[Math.floor(Math.random()*c.length)]).join('')};
       const LS_LEAVES='co.hr.leaves.v1';
-      const dIso=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)};
+      const dIso=o=>{const d=new Date();d.setDate(d.getDate()+o);const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${dd}`};
       const SEED_LEAVES=[
         {id:'L-5001',personId:'E-1003',type:'sick',from:dIso(-1),to:dIso(1),reason:'Viral fever — rest advised.',status:'approved',createdBy:'hr',createdAt:dIso(-2)+'T09:00:00Z'},
         {id:'L-5002',personId:'I-2001',type:'wfh',from:dIso(0),to:dIso(0),reason:'Working from home.',status:'approved',createdBy:'hr',createdAt:dIso(-1)+'T09:00:00Z'},
@@ -133,7 +133,7 @@
       const tenure=iso=>{ if(!iso)return '—'; const m=Math.max(0,Math.round((Date.now()-new Date(iso))/(1000*60*60*24*30.44))); if(m<12)return m+' mo'; const y=Math.floor(m/12),r=m%12; return r?`${y}y ${r}m`:`${y}y` };
       const STATUS={active:{label:'Active',dot:'bg-emerald-400',chip:'bg-emerald-400/15 text-emerald-300'},onboarding:{label:'Onboarding',dot:'bg-amber-400',chip:'bg-amber-400/15 text-amber-300'},on_leave:{label:'On leave',dot:'bg-sky-400',chip:'bg-sky-400/15 text-sky-300'},completed:{label:'Completed',dot:'bg-slate-400',chip:'bg-white/10 text-slate-300'}};
       const LEAVE_TYPES={casual:{label:'Casual',chip:'bg-brand-500/15 text-brand-300',dot:'bg-brand-400'},sick:{label:'Sick',chip:'bg-rose-400/15 text-rose-300',dot:'bg-rose-400'},vacation:{label:'Vacation',chip:'bg-sky-400/15 text-sky-300',dot:'bg-sky-400'},wfh:{label:'Work from home',chip:'bg-violet-400/15 text-violet-300',dot:'bg-violet-400'},unpaid:{label:'Unpaid',chip:'bg-white/10 text-slate-300',dot:'bg-slate-400'}};
-      const todayISO=()=>new Date().toISOString().slice(0,10);
+      const todayISO=()=>dIso(0);
       const coversDate=(l,d)=>l.from<=d&&d<=l.to;
       const leavesOnDate=(ls,d=todayISO())=>ls.filter(l=>l.status==='approved'&&coversDate(l,d));
       const leaveDays=l=>Math.max(1,Math.round((new Date(l.to)-new Date(l.from))/86400000)+1);
@@ -239,7 +239,7 @@
 
       /* ------------------------------ form ----------------------------- */
       function RegisterForm({role,onSubmit,onCancel}){
-        const [f,setF]=useState({role,firstName:'',lastName:'',email:'',phone:'',department:'Engineering',position:'',location:'',status:'onboarding',startDate:new Date().toISOString().slice(0,10),username:'',password:'',employmentType:'full_time',salary:'',manager:'',mentor:'',durationMonths:6,stipend:'',university:''});
+        const [f,setF]=useState({role,firstName:'',lastName:'',email:'',phone:'',department:'Engineering',position:'',location:'',status:'onboarding',startDate:todayISO(),username:'',password:'',employmentType:'full_time',salary:'',manager:'',mentor:'',durationMonths:6,stipend:'',university:''});
         const [err,setErr]=useState({}); const [saving,setSaving]=useState(false);
         const set=(k,v)=>{setF(s=>({...s,[k]:v}));setErr(e=>({...e,[k]:undefined}))};
         const cls=k=>inputCls+(err[k]?' border-rose-400 ring-4 ring-rose-500/20':'');
