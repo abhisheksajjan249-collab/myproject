@@ -67,3 +67,17 @@ export interface Leave {
 
 export type NewLeave = Omit<Leave, 'id' | 'createdAt'>
 
+export type AnnouncementTone = 'info' | 'success' | 'warning'
+
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  tone: AnnouncementTone
+  author: string
+  createdAt: string
+}
+
+export type NewAnnouncement = Omit<Announcement, 'id' | 'createdAt' | 'author'>
+
+

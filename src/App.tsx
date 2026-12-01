@@ -11,10 +11,12 @@ import Settings from './pages/Settings'
 import MyProfile from './pages/MyProfile'
 import Leaves from './pages/Leaves'
 import TimeOff from './pages/TimeOff'
+import Announcements from './pages/Announcements'
+import Home from './pages/Home'
 
 export default function App() {
   const { session, isHR } = useHR()
-  const home = isHR ? '/' : '/me'
+  const home = isHR ? '/' : '/home'
 
   return (
     <Routes>
@@ -33,11 +35,13 @@ export default function App() {
             <Route path="/interns" element={<Interns />} />
             <Route path="/departments" element={<Departments />} />
             <Route path="/leaves" element={<Leaves />} />
+            <Route path="/announcements" element={<Announcements />} />
             <Route path="/people/:id" element={<PersonDetail />} />
             <Route path="/settings" element={<Settings />} />
           </>
         ) : (
           <>
+            <Route path="/home" element={<Home />} />
             <Route path="/me" element={<MyProfile />} />
             <Route path="/timeoff" element={<TimeOff />} />
           </>

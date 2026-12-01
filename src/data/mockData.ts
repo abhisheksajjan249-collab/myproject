@@ -1,4 +1,4 @@
-import type { Leave, Person } from '../types'
+import type { Announcement, Leave, Person } from '../types'
 
 export const DEPARTMENTS = [
   'Engineering',
@@ -213,5 +213,24 @@ export const seedLeaves: Leave[] = [
     status: 'pending',
     createdBy: 'employee',
     createdAt: iso(0) + 'T09:00:00.000Z',
+  },
+]
+
+export const seedAnnouncements: Announcement[] = [
+  {
+    id: 'A-9001',
+    title: 'Quarterly all-hands on Friday',
+    body: 'Join the company all-hands at 4:00 PM IST. We will share the roadmap and celebrate wins across teams.',
+    tone: 'info',
+    author: 'HR Admin',
+    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
+  },
+  {
+    id: 'A-9002',
+    title: 'New health insurance is live',
+    body: 'Updated medical coverage is now active for all full-time employees. Check your email for the policy document.',
+    tone: 'success',
+    author: 'HR Admin',
+    createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
   },
 ]

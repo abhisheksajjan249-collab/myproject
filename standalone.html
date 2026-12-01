@@ -95,6 +95,13 @@
         {id:'L-5003',personId:'E-1002',type:'vacation',from:dIso(6),to:dIso(10),reason:'Family trip.',status:'pending',createdBy:'employee',createdAt:dIso(0)+'T09:00:00Z'},
       ];
       const loadLeaves=()=>{try{const r=localStorage.getItem(LS_LEAVES);if(r)return JSON.parse(r)}catch(e){}return SEED_LEAVES};
+      const LS_ANN='co.hr.ann.v1';
+      const SEED_ANN=[
+        {id:'A-9001',title:'Quarterly all-hands on Friday',body:'Join the company all-hands at 4:00 PM IST. We will share the roadmap and celebrate wins across teams.',tone:'info',author:'HR Admin',createdAt:new Date(Date.now()-86400000).toISOString()},
+        {id:'A-9002',title:'New health insurance is live',body:'Updated medical coverage is now active for all full-time employees. Check your email for the policy document.',tone:'success',author:'HR Admin',createdAt:new Date(Date.now()-3*86400000).toISOString()},
+      ];
+      const loadAnn=()=>{try{const r=localStorage.getItem(LS_ANN);if(r)return JSON.parse(r)}catch(e){}return SEED_ANN};
+      const ANN_TONE={info:{icon:'info',ring:'bg-brand-500/15 text-brand-300'},success:{icon:'check',ring:'bg-emerald-400/15 text-emerald-300'},warning:{icon:'alert',ring:'bg-amber-400/15 text-amber-300'}};
       const nextLeaveId=ls=>{const ns=ls.map(l=>parseInt((l.id||'').replace('L-',''),10)).filter(n=>!isNaN(n));return 'L-'+((ns.length?Math.max(...ns):5000)+1)};
       const AI_KEY_LS='co.hr.ai.key.v1', AI_MODEL_LS='co.hr.ai.model.v1';
       const normKey=k=>{const t=(k||'').trim();return /^[0-9a-fA-F]{64}$/.test(t)?'sk-or-v1-'+t:t};
@@ -149,6 +156,10 @@
         check:'M20 6 9 17l-5-5',
         clock:'M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20',
         send:'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
+        megaphone:'M3 11v2a1 1 0 0 0 1 1h3l9 4V6L7 10H4a1 1 0 0 0-1 1zM19 9a3 3 0 0 1 0 6',
+        info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 16v-4M12 8h.01',
+        alert:'M10.3 3.3 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.3a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
+        home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z',
       };
       const Ic=({n,size=18,sw=2,cls=''})=>(
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" className={cls}><path d={PATHS[n]}/></svg>
@@ -322,7 +333,7 @@
       }
 
       /* ------------------------------ pages ---------------------------- */
-      function Dashboard({people,user,onOpen,go,leaves}){
+      function Dashboard({people,user,onOpen,go,leaves,announcements}){
         const emp=people.filter(p=>p.role==='employee').length, intern=people.filter(p=>p.role==='intern').length;
         const onLeave=leavesOnDate(leaves||[]).length;
         const now=new Date(); const fresh=people.filter(p=>{const d=new Date(p.createdAt);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length;
@@ -333,7 +344,7 @@
         const recent=[...people].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
         return (
           <div>
-            <div className="mb-6"><h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Welcome back, <span className="capitalize">{user}</span> 👋</h1><p className="mt-1 text-slate-400">Here's what's happening across CodeOrigin.AI today.</p></div>
+            <Hero title={<>Welcome back, <span className="capitalize">{user}</span> 👋</>} subtitle="Here's what's happening across CodeOrigin.AI today."/>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <StatCard label="Employees" value={emp} icon="users" gradient="from-brand-600 to-brand-400" i={0}/>
               <StatCard label="Interns" value={intern} icon="cap" gradient="from-sky-500 to-blue-400" i={1}/>
@@ -352,6 +363,7 @@
                 <div className="space-y-3">{byStatus.map(x=>(<div key={x.s} className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3"><Badge s={x.s}/><span className="text-lg font-bold text-white">{x.count}</span></div>))}</div>
               </div>
             </div>
+            <div className="mt-6"><div className="mb-3 flex items-center justify-between"><h2 className="font-bold text-white">Announcements</h2><button onClick={()=>go('announcements')} className="flex items-center gap-1 text-sm font-semibold text-brand-300 hover:text-brand-200">Manage <Ic n="arrow" size={15}/></button></div><AnnList items={(announcements||[]).slice(0,3)} empty="No announcements yet — post one from the Announcements page."/></div>
             <div className="glass mt-6 overflow-hidden rounded-3xl animate-fadeup" style={{animationDelay:'240ms'}}>
               <div className="border-b border-white/10 p-6"><h2 className="font-bold text-white">Recent registrations</h2><p className="text-sm text-slate-400">Latest people added to the system</p></div>
               <div className="divide-y divide-white/5">{recent.map(p=>(
@@ -481,6 +493,63 @@
         );
       }
 
+      function Hero({title,subtitle,children}){
+        return (
+          <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-accent-500 p-6 sm:p-8 text-white shadow-[0_20px_60px_-20px_rgba(234,88,12,.7)] animate-fadeup">
+            <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/20 blur-3xl animate-aurora"/>
+            <div className="absolute -bottom-20 left-10 h-56 w-56 rounded-full bg-accent-300/30 blur-3xl animate-aurora2"/>
+            <div className="relative"><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>{subtitle&&<p className="mt-1.5 max-w-2xl text-white/80">{subtitle}</p>}{children&&<div className="mt-5">{children}</div>}</div>
+          </div>
+        );
+      }
+      function AnnList({items,onRemove,empty}){
+        if(!items.length)return <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-400"><Ic n="megaphone" size={18}/> {empty||'No announcements yet.'}</div>;
+        return (<div className="space-y-3">{items.map((a,i)=>{const t=ANN_TONE[a.tone]||ANN_TONE.info;return (
+          <div key={a.id} className="glass ring-grad flex items-start gap-4 rounded-3xl p-4 animate-fadeup" style={{animationDelay:(i*50)+'ms'}}>
+            <div className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl ${t.ring}`}><Ic n={t.icon} size={19}/></div>
+            <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><h3 className="font-bold text-white">{a.title}</h3>{onRemove&&<button onClick={()=>onRemove(a.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"><Ic n="trash" size={15}/></button>}</div><p className="mt-1 text-sm text-slate-300">{a.body}</p><p className="mt-2 text-xs text-slate-500">{a.author} · {fmtDate(a.createdAt)}</p></div>
+          </div>);})}</div>);
+      }
+      function Announcements({announcements,onAdd,onRemove}){
+        const [title,setTitle]=useState(''),[body,setBody]=useState(''),[tone,setTone]=useState('info');
+        const submit=e=>{e.preventDefault();if(!title.trim()||!body.trim())return;onAdd({title:title.trim(),body:body.trim(),tone});setTitle('');setBody('');setTone('info')};
+        return (
+          <div>
+            <div className="mb-6"><h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Announcements</h1><p className="mt-1 text-slate-400">Post updates that every employee and intern will see.</p></div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+              <form onSubmit={submit} className="glass ring-grad space-y-4 rounded-3xl p-6 lg:col-span-2">
+                <div className="flex items-center gap-2 font-bold text-white"><span className="text-brand-300"><Ic n="megaphone" size={18}/></span> New announcement</div>
+                <div><label className={labelCls}>Title</label><input className={inputCls} value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Office closed on Monday"/></div>
+                <div><label className={labelCls}>Message</label><textarea className={inputCls+' min-h-[120px]'} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write the details…"/></div>
+                <div><label className={labelCls}>Tone</label><select className={inputCls} value={tone} onChange={e=>setTone(e.target.value)}><option value="info" className="bg-ink-800">Info</option><option value="success" className="bg-ink-800">Positive</option><option value="warning" className="bg-ink-800">Important</option></select></div>
+                <button type="submit" disabled={!title.trim()||!body.trim()} className={btnPrimary+' w-full'}><Ic n="send" size={16}/> Post announcement</button>
+              </form>
+              <div className="lg:col-span-3"><h2 className="mb-3 font-bold text-white">Posted ({announcements.length})</h2><AnnList items={announcements} onRemove={onRemove}/></div>
+            </div>
+          </div>
+        );
+      }
+      function Home({session,people,leaves,announcements,go}){
+        const me=people.find(p=>p.id===(session&&session.personId));
+        const today=todayISO();const out=leavesOnDate(leaves,today);
+        const mine=leaves.filter(l=>l.personId===(session&&session.personId));
+        const pending=mine.filter(l=>l.status==='pending').length, approved=mine.filter(l=>l.status==='approved').length;
+        const first=(session.name||'there').split(' ')[0];
+        const stats=[['Out today',out.length,'calendar','from-brand-600 to-brand-400'],['My pending',pending,'clock','from-amber-500 to-orange-400'],['My approved',approved,'check','from-emerald-500 to-teal-400']];
+        return (
+          <div>
+            <Hero title={<>Hi {first} 👋</>} subtitle="Here's your day at CodeOrigin.AI — announcements, who's out, and your time off.">
+              <div className="flex flex-wrap gap-3"><button onClick={()=>go('timeoff')} className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-white/90"><Ic n="plus" size={16}/> Request leave</button><button onClick={()=>go('me')} className="inline-flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/25"><Ic n="user" size={16}/> My profile</button></div>
+            </Hero>
+            <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">{stats.map((s,i)=>(<div key={s[0]} className="glass flex items-center gap-3 rounded-3xl p-4 animate-fadeup" style={{animationDelay:(i*60)+'ms'}}><div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${s[3]} text-white shadow-lg`}><Ic n={s[2]} size={20}/></div><div><p className="text-2xl font-extrabold text-white">{s[1]}</p><p className="text-xs font-medium text-slate-400">{s[0]}</p></div></div>))}</div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+              <div className="lg:col-span-3"><h2 className="mb-3 font-bold text-white">Announcements</h2><AnnList items={announcements} empty="No announcements right now."/></div>
+              <div className="lg:col-span-2"><h2 className="mb-3 font-bold text-white">Out of office today</h2><div className="glass rounded-3xl p-4">{out.length?(<div className="space-y-3">{out.map(l=>{const p=people.find(x=>x.id===l.personId);return <div key={l.id} className="flex items-center gap-3">{p&&<Avatar p={p} size={38}/>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-white">{p?p.firstName+' '+p.lastName:l.personId}{l.personId===(session&&session.personId)&&<span className="ml-1 text-xs text-slate-400">(you)</span>}</p><p className="text-xs text-slate-400">{fmtDate(l.from)} → {fmtDate(l.to)}</p></div><LeaveChip type={l.type}/></div>})}</div>):(<p className="text-sm text-slate-400">Everyone is in today 🎉</p>)}</div>{me&&<div onClick={()=>go('me')} className="glass mt-4 flex cursor-pointer items-center gap-3 rounded-3xl p-4 hover:bg-white/10"><Avatar p={me} size={44}/><div className="min-w-0"><p className="truncate font-semibold text-white">{me.firstName} {me.lastName}</p><p className="truncate text-sm text-slate-400">{me.position} · {me.department}</p></div></div>}</div>
+            </div>
+          </div>
+        );
+      }
+
       function PersonDetail({p,onClose,onStatus,onRemove,onCreds}){
         const [confirm,setConfirm]=useState(false);
         const [showPw,setShowPw]=useState(false);
@@ -542,8 +611,8 @@
       }
 
       /* ------------------------------ shell ---------------------------- */
-      const HR_NAV=[['dashboard','Dashboard','grid'],['employees','Employees','users'],['interns','Interns','cap'],['departments','Departments','building'],['leaves','Leaves','calendar']];
-      const EMP_NAV=[['me','My Profile','user'],['timeoff','Time off','calendar']];
+      const HR_NAV=[['dashboard','Dashboard','grid'],['employees','Employees','users'],['interns','Interns','cap'],['departments','Departments','building'],['leaves','Leaves','calendar'],['announcements','Announcements','megaphone']];
+      const EMP_NAV=[['home','Home','home'],['me','My Profile','user'],['timeoff','Time off','calendar']];
       function Sidebar({page,go,open,close,isHR}){
         const nav=isHR?HR_NAV:EMP_NAV;
         return (<>
@@ -711,6 +780,7 @@
         const [session,setSession]=useState(loadSession);
         const [people,setPeople]=useState(loadPeople);
         const [leaves,setLeaves]=useState(loadLeaves);
+        const [announcements,setAnnouncements]=useState(loadAnn);
         const [page,setPage]=useState('dashboard');
         const [menu,setMenu]=useState(false);
         const [q,setQ]=useState('');
@@ -718,6 +788,7 @@
         const [toast,setToast]=useState('');
         useEffect(()=>{localStorage.setItem(LS_DATA,JSON.stringify(people))},[people]);
         useEffect(()=>{localStorage.setItem(LS_LEAVES,JSON.stringify(leaves))},[leaves]);
+        useEffect(()=>{localStorage.setItem(LS_ANN,JSON.stringify(announcements))},[announcements]);
         useEffect(()=>{if(session)localStorage.setItem(LS_SESSION,JSON.stringify(session));else localStorage.removeItem(LS_SESSION)},[session]);
         useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3000);return()=>clearTimeout(t)},[toast]);
 
@@ -730,12 +801,14 @@
         const addLeave=d=>{const l={...d,id:nextLeaveId(leaves),createdAt:new Date().toISOString()};setLeaves(x=>[l,...x]);setToast(d.status==='approved'?'Leave marked':'Leave request submitted for approval')};
         const updateLeave=(id,data)=>{setLeaves(x=>x.map(l=>l.id===id?{...l,...data}:l));setToast('Leave updated')};
         const removeLeave=id=>{setLeaves(x=>x.filter(l=>l.id!==id));setToast('Leave record removed')};
+        const addAnn=d=>{const a={...d,id:'A-'+Date.now(),author:(session&&session.name)||'HR Admin',createdAt:new Date().toISOString()};setAnnouncements(x=>[a,...x]);setToast('Announcement posted to everyone')};
+        const removeAnn=id=>{setAnnouncements(x=>x.filter(a=>a.id!==id));setToast('Announcement removed')};
         const login=(role,ident,password)=>{
           const key=(ident||'').trim().toLowerCase();
           if(role==='hr'){ if(key===HR_ACCOUNT.email.toLowerCase()&&password===HR_ACCOUNT.password){setSession({role:'hr',name:HR_ACCOUNT.name,email:HR_ACCOUNT.email});setPage('dashboard');return null} return 'Invalid HR email or password.'; }
           const m=people.find(p=>((p.username||'').toLowerCase()===key||p.email.toLowerCase()===key)&&p.password===password);
           if(!m)return 'Invalid username or password.';
-          setSession({role:'employee',name:`${m.firstName} ${m.lastName}`,email:m.email,personId:m.id});setPage('me');return null;
+          setSession({role:'employee',name:`${m.firstName} ${m.lastName}`,email:m.email,personId:m.id});setPage('home');return null;
         };
         const logout=()=>{setSession(null);setPage('dashboard')};
 
@@ -758,12 +831,14 @@
               <Topbar session={session} onMenu={()=>setMenu(true)} onLogout={logout} q={q} setQ={setQ} isHR={isHR} people={people} leaves={leaves}/>
               <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8" style={{paddingBottom:'calc(1.5rem + env(safe-area-inset-bottom))'}}>
                 {!isHR&&page==='timeoff'&&<TimeOff meId={session.personId} leaves={leaves} getPerson={getPerson} onAdd={addLeave}/>}
-                {!isHR&&page!=='timeoff'&&<MyProfile person={me}/>}
-                {isHR&&page==='dashboard'&&<Dashboard people={people} user={session.name} onOpen={setSel} go={setPage} leaves={leaves}/>}
+                {!isHR&&page==='me'&&<MyProfile person={me}/>}
+                {!isHR&&page!=='timeoff'&&page!=='me'&&<Home session={session} people={people} leaves={leaves} announcements={announcements} go={setPage}/>}
+                {isHR&&page==='dashboard'&&<Dashboard people={people} user={session.name} onOpen={setSel} go={setPage} leaves={leaves} announcements={announcements}/>}
                 {isHR&&page==='employees'&&<Directory role="employee" people={filterQ(people)} onOpen={setSel} onAdd={addPerson}/>}
                 {isHR&&page==='interns'&&<Directory role="intern" people={filterQ(people)} onOpen={setSel} onAdd={addPerson}/>}
                 {isHR&&page==='departments'&&<Departments people={people}/>}
                 {isHR&&page==='leaves'&&<Leaves people={people} leaves={leaves} getPerson={getPerson} onAdd={addLeave} onUpdate={updateLeave} onRemove={removeLeave}/>}
+                {isHR&&page==='announcements'&&<Announcements announcements={announcements} onAdd={addAnn} onRemove={removeAnn}/>}
               </main>
             </div>
             {isHR&&<PersonDetail p={sel} onClose={()=>setSel(null)} onStatus={setStatus} onRemove={remove} onCreds={setCreds}/>}

@@ -64,18 +64,24 @@ test('HR can view and reset a person login access', async ({ page }) => {
   await expect(page.getByRole('button', { name: /reset \/ edit/i })).toBeVisible()
 })
 
-test('employee login only exposes their own profile', async ({ page }) => {
+test('employee lands on their home and is blocked from HR routes', async ({
+  page,
+}) => {
   await page.goto('/login')
   await page.getByRole('button', { name: 'Employee' }).click()
   await page.getByRole('button', { name: /sign in as employee/i }).click()
 
-  await expect(page.getByRole('heading', { name: 'My Profile' })).toBeVisible()
-  await expect(page.getByText('Aarav Sharma')).toBeVisible()
+  // employee home shows the who's-out panel
+  await expect(page.getByText('Out of office today')).toBeVisible()
 
   // employees have no access to the HR directory
   await expect(page.getByRole('link', { name: 'Employees' })).toHaveCount(0)
   await page.goto('/employees')
-  await expect(page).toHaveURL(/\/me$/)
+  await expect(page).toHaveURL(/\/home$/)
+
+  // their own profile is reachable from the nav
+  await page.getByRole('link', { name: 'My Profile' }).click()
+  await expect(page.getByText('Aarav Sharma')).toBeVisible()
 })
 
 test('HR can sign out', async ({ page }) => {
@@ -126,7 +132,25 @@ test('employees cannot open the HR leaves page', async ({ page }) => {
   await page.getByRole('button', { name: 'Employee' }).click()
   await page.getByRole('button', { name: /sign in as employee/i }).click()
   await page.goto('/leaves')
-  await expect(page).toHaveURL(/\/me$/)
+  await expect(page).toHaveURL(/\/home$/)
+})
+
+test('HR can post an announcement that employees see', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByRole('link', { name: 'Announcements' }).click()
+  await page.getByPlaceholder('e.g. Office closed on Monday').fill('Diwali holiday')
+  await page.getByPlaceholder('Write the details…').fill('Office closed for Diwali.')
+  await page.getByRole('button', { name: /post announcement/i }).click()
+  await expect(page.getByText('Diwali holiday')).toBeVisible()
+})
+
+test('employee home shows announcements', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Employee' }).click()
+  await page.getByRole('button', { name: /sign in as employee/i }).click()
+  await expect(page.getByText('Announcements')).toBeVisible()
+  // seeded announcement
+  await expect(page.getByText('Quarterly all-hands on Friday')).toBeVisible()
 })
 
 test('notification bell toggles a dropdown with alerts', async ({ page }) => {

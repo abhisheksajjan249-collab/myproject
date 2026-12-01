@@ -6,6 +6,8 @@ import {
   GraduationCap,
   Building2,
   CalendarDays,
+  Megaphone,
+  Home,
   Settings,
   UserCircle,
   X,
@@ -19,10 +21,12 @@ const hrNav = [
   { to: '/interns', label: 'Interns', icon: GraduationCap },
   { to: '/departments', label: 'Departments', icon: Building2 },
   { to: '/leaves', label: 'Leaves', icon: CalendarDays },
+  { to: '/announcements', label: 'Announcements', icon: Megaphone },
 ]
 
 const employeeNav = [
-  { to: '/me', label: 'My Profile', icon: UserCircle, end: true },
+  { to: '/home', label: 'Home', icon: Home, end: true },
+  { to: '/me', label: 'My Profile', icon: UserCircle },
   { to: '/timeoff', label: 'Time off', icon: CalendarDays },
 ]
 

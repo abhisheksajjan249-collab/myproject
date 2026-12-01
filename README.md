@@ -159,6 +159,21 @@ under **Login access**.
 > `VITE_*` into the browser bundle, so these keys are not truly secret; for
 > production, proxy OpenRouter through the backend (planned phase).
 
+## Announcements & Employee Home
+
+- **HR → Announcements**: post company updates (info / positive / important tone);
+  they appear for everyone and on the dashboard.
+- **Employee → Home**: a personalised landing — greeting hero, quick actions,
+  announcements, who's out today, and your leave summary.
+
+## Deploy (get a live URL)
+
+The repo includes `vercel.json` (SPA rewrites). On [vercel.com](https://vercel.com):
+import the repo → it auto-detects Vite (build `npm run build`, output `dist`) →
+Deploy. Add `VITE_OPENROUTER_API_KEY` as an environment variable to enable the AI
+assistant. Any static host works too (build locally with `npm run build` and
+serve `dist/`).
+
 ## End-to-end tests (Playwright)
 
 ```bash

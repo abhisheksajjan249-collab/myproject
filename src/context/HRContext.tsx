@@ -6,12 +6,26 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { Leave, NewLeave, NewPerson, Person, Session } from '../types'
-import { randomColor, seedLeaves, seedPeople } from '../data/mockData'
+import type {
+  Announcement,
+  Leave,
+  NewAnnouncement,
+  NewLeave,
+  NewPerson,
+  Person,
+  Session,
+} from '../types'
+import {
+  randomColor,
+  seedAnnouncements,
+  seedLeaves,
+  seedPeople,
+} from '../data/mockData'
 
 const STORAGE_KEY = 'codeorigin.hr.people.v2'
 const SESSION_KEY = 'codeorigin.hr.session.v2'
 const LEAVES_KEY = 'codeorigin.hr.leaves.v1'
+const ANN_KEY = 'codeorigin.hr.ann.v1'
 
 /** Built-in HR administrator account (demo only). */
 export const HR_ACCOUNT = {
@@ -31,6 +45,9 @@ interface HRContextValue {
   addLeave: (data: NewLeave) => Leave
   updateLeave: (id: string, data: Partial<Leave>) => void
   removeLeave: (id: string) => void
+  announcements: Announcement[]
+  addAnnouncement: (data: NewAnnouncement) => void
+  removeAnnouncement: (id: string) => void
   session: Session | null
   isHR: boolean
   /** Returns an error string on failure, or null on success. */
@@ -78,6 +95,16 @@ function nextLeaveId(leaves: Leave[]) {
   return `L-${(nums.length ? Math.max(...nums) : 5000) + 1}`
 }
 
+function loadAnnouncements(): Announcement[] {
+  try {
+    const raw = localStorage.getItem(ANN_KEY)
+    if (raw) return JSON.parse(raw) as Announcement[]
+  } catch {
+    /* ignore */
+  }
+  return seedAnnouncements
+}
+
 function nextId(people: Person[], role: Person['role']) {
   const prefix = role === 'employee' ? 'E-' : 'I-'
   const base = role === 'employee' ? 1000 : 2000
@@ -93,6 +120,8 @@ export function HRProvider({ children }: { children: ReactNode }) {
   const [people, setPeople] = useState<Person[]>(load)
   const [session, setSession] = useState<Session | null>(loadSession)
   const [leaves, setLeaves] = useState<Leave[]>(loadLeaves)
+  const [announcements, setAnnouncements] =
+    useState<Announcement[]>(loadAnnouncements)
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(people))
@@ -101,6 +130,10 @@ export function HRProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(LEAVES_KEY, JSON.stringify(leaves))
   }, [leaves])
+
+  useEffect(() => {
+    localStorage.setItem(ANN_KEY, JSON.stringify(announcements))
+  }, [announcements])
 
   useEffect(() => {
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
@@ -146,6 +179,19 @@ export function HRProvider({ children }: { children: ReactNode }) {
           prev.map((l) => (l.id === id ? { ...l, ...data } : l)),
         ),
       removeLeave: (id) => setLeaves((prev) => prev.filter((l) => l.id !== id)),
+      announcements,
+      addAnnouncement: (data) =>
+        setAnnouncements((prev) => [
+          {
+            ...data,
+            id: `A-${Date.now()}`,
+            author: session?.name ?? 'HR Admin',
+            createdAt: new Date().toISOString(),
+          },
+          ...prev,
+        ]),
+      removeAnnouncement: (id) =>
+        setAnnouncements((prev) => prev.filter((a) => a.id !== id)),
       session,
       isHR: session?.role === 'hr',
       login: (role, identifier, password) => {
@@ -180,9 +226,10 @@ export function HRProvider({ children }: { children: ReactNode }) {
       resetData: () => {
         setPeople(seedPeople)
         setLeaves(seedLeaves)
+        setAnnouncements(seedAnnouncements)
       },
     }
-  }, [people, session, leaves])
+  }, [people, session, leaves, announcements])
 
   return <HRContext.Provider value={value}>{children}</HRContext.Provider>
 }

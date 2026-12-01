@@ -11,7 +11,8 @@ import {
 import { useHR } from '../context/HRContext'
 import { DEPARTMENTS } from '../data/mockData'
 import { leavesOnDate } from '../lib/leave'
-import PageHeader from '../components/PageHeader'
+import Hero from '../components/Hero'
+import AnnouncementList from '../components/AnnouncementList'
 import StatCard from '../components/StatCard'
 import Avatar from '../components/Avatar'
 import StatusBadge from '../components/StatusBadge'
@@ -19,7 +20,7 @@ import { STATUS_META, formatDate } from '../lib/format'
 import type { Status } from '../types'
 
 export default function Dashboard() {
-  const { people, session, leaves } = useHR()
+  const { people, session, leaves, announcements } = useHR()
   const onLeaveToday = leavesOnDate(leaves).length
 
   const stats = useMemo(() => {
@@ -70,7 +71,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHeader
+      <Hero
         title={`Welcome back, ${greetName} 👋`}
         subtitle="Here's what's happening across CodeOrigin.AI today."
       />
@@ -172,6 +173,23 @@ export default function Dashboard() {
             ))}
           </div>
         </motion.div>
+      </div>
+
+      {/* Announcements */}
+      <div className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-bold text-slate-900">Announcements</h2>
+          <Link
+            to="/announcements"
+            className="flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
+          >
+            Manage <ArrowUpRight size={15} />
+          </Link>
+        </div>
+        <AnnouncementList
+          items={announcements.slice(0, 3)}
+          emptyLabel="No announcements yet — post one from the Announcements page."
+        />
       </div>
 
       {/* Recent registrations */}

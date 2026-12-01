@@ -39,7 +39,7 @@ export default function Login() {
       setError(err)
       return
     }
-    navigate(tab === 'hr' ? '/' : '/me', { replace: true })
+    navigate(tab === 'hr' ? '/' : '/home', { replace: true })
   }
 
   return (
