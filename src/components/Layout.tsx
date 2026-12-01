@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
+import BottomNav from './BottomNav'
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -25,11 +26,10 @@ export default function Layout() {
         <Topbar onMenu={() => setMenuOpen(true)} query={query} onQuery={setQuery} />
 
         <main
-          className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+          className="mx-auto max-w-7xl px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:pb-8"
           style={{
             paddingLeft: 'max(1rem, env(safe-area-inset-left))',
             paddingRight: 'max(1rem, env(safe-area-inset-right))',
-            paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
           }}
         >
           <AnimatePresence mode="wait">
@@ -45,6 +45,8 @@ export default function Layout() {
           </AnimatePresence>
         </main>
       </div>
+
+      <BottomNav onMenu={() => setMenuOpen(true)} />
     </div>
   )
 }
