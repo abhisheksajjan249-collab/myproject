@@ -5,6 +5,11 @@
 import { sql, hasDb } from './_db.js'
 import { requireAuth, ensureSchema, toISODate } from './_auth.js'
 import { upcomingCelebrations, probationTracking } from './_engagement.js'
+// These three are routed through this one function (via ?resource=...) to stay
+// under Vercel's Hobby serverless-function limit. Each keeps its own auth.
+import feedbackHandler from './_feedback.js'
+import recognitionsHandler from './_recognitions.js'
+import tasksHandler from './_tasks.js'
 
 function toPerson(r) {
   return {
@@ -30,6 +35,14 @@ function localToday() {
 }
 
 export default async function handler(req, res) {
+  // Sub-resource routing (feedback / recognitions / tasks). Each delegate runs
+  // its own auth + validation, so employee-allowed routes keep working.
+  const resource = req.query?.resource
+  if (resource === 'feedback') return feedbackHandler(req, res)
+  if (resource === 'recognitions') return recognitionsHandler(req, res)
+  if (resource === 'tasks') return tasksHandler(req, res)
+
+  // Default: the HR engagement aggregate (GET, HR/super-admin only).
   if (!hasDb) {
     res.status(503).json({ error: 'Database not configured.' })
     return

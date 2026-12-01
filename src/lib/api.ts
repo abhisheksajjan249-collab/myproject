@@ -109,32 +109,53 @@ export const api = {
       `/api/engagement${windowDays ? `?window=${windowDays}` : ''}`,
     ),
 
-  // Feedback & suggestions
-  feedback: () => request<Feedback[]>('GET', '/api/feedback'),
+  // Feedback, recognition and tasks are served by the `engagement` function
+  // (via ?resource=...) so the project stays under Vercel's serverless limit.
+  feedback: () =>
+    request<Feedback[]>('GET', '/api/engagement?resource=feedback'),
   submitFeedback: (d: {
     category: string
     message: string
     anonymous: boolean
-  }) => request<Feedback>('POST', '/api/feedback', d),
+  }) => request<Feedback>('POST', '/api/engagement?resource=feedback', d),
   updateFeedback: (id: string, d: { status?: string; hrResponse?: string }) =>
-    request<Feedback>('PATCH', `/api/feedback?id=${encodeURIComponent(id)}`, d),
+    request<Feedback>(
+      'PATCH',
+      `/api/engagement?resource=feedback&id=${encodeURIComponent(id)}`,
+      d,
+    ),
 
   // Recognition
   recognitions: (mine?: boolean) =>
-    request<Recognition[]>('GET', `/api/recognitions${mine ? '?mine=1' : ''}`),
+    request<Recognition[]>(
+      'GET',
+      `/api/engagement?resource=recognitions${mine ? '&mine=1' : ''}`,
+    ),
   createRecognition: (d: {
     personId: string
     category: string
     message: string
-  }) => request<Recognition>('POST', '/api/recognitions', d),
+  }) =>
+    request<Recognition>('POST', '/api/engagement?resource=recognitions', d),
   deleteRecognition: (id: string) =>
-    request('DELETE', `/api/recognitions?id=${encodeURIComponent(id)}`),
+    request(
+      'DELETE',
+      `/api/engagement?resource=recognitions&id=${encodeURIComponent(id)}`,
+    ),
 
   // HR tasks & reminders
-  tasks: () => request<HrTask[]>('GET', '/api/tasks'),
-  createTask: (d: Partial<HrTask>) => request<HrTask>('POST', '/api/tasks', d),
+  tasks: () => request<HrTask[]>('GET', '/api/engagement?resource=tasks'),
+  createTask: (d: Partial<HrTask>) =>
+    request<HrTask>('POST', '/api/engagement?resource=tasks', d),
   updateTask: (id: string, d: Partial<HrTask>) =>
-    request<HrTask>('PATCH', `/api/tasks?id=${encodeURIComponent(id)}`, d),
+    request<HrTask>(
+      'PATCH',
+      `/api/engagement?resource=tasks&id=${encodeURIComponent(id)}`,
+      d,
+    ),
   deleteTask: (id: string) =>
-    request('DELETE', `/api/tasks?id=${encodeURIComponent(id)}`),
+    request(
+      'DELETE',
+      `/api/engagement?resource=tasks&id=${encodeURIComponent(id)}`,
+    ),
 }
