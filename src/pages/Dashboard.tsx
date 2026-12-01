@@ -4,12 +4,13 @@ import { motion } from 'framer-motion'
 import {
   Users,
   GraduationCap,
-  Building2,
+  CalendarDays,
   UserPlus,
   ArrowUpRight,
 } from 'lucide-react'
 import { useHR } from '../context/HRContext'
 import { DEPARTMENTS } from '../data/mockData'
+import { leavesOnDate } from '../lib/leave'
 import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
 import Avatar from '../components/Avatar'
@@ -18,7 +19,8 @@ import { STATUS_META, formatDate } from '../lib/format'
 import type { Status } from '../types'
 
 export default function Dashboard() {
-  const { people, session } = useHR()
+  const { people, session, leaves } = useHR()
+  const onLeaveToday = leavesOnDate(leaves).length
 
   const stats = useMemo(() => {
     const employees = people.filter((p) => p.role === 'employee')
@@ -89,9 +91,9 @@ export default function Dashboard() {
           index={1}
         />
         <StatCard
-          label="Departments"
-          value={stats.departments}
-          icon={Building2}
+          label="On leave today"
+          value={onLeaveToday}
+          icon={CalendarDays}
           gradient="from-fuchsia-500 to-pink-400"
           index={2}
         />

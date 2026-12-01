@@ -9,6 +9,8 @@ import Departments from './pages/Departments'
 import PersonDetail from './pages/PersonDetail'
 import Settings from './pages/Settings'
 import MyProfile from './pages/MyProfile'
+import Leaves from './pages/Leaves'
+import TimeOff from './pages/TimeOff'
 
 export default function App() {
   const { session, isHR } = useHR()
@@ -30,11 +32,15 @@ export default function App() {
             <Route path="/employees" element={<Employees />} />
             <Route path="/interns" element={<Interns />} />
             <Route path="/departments" element={<Departments />} />
+            <Route path="/leaves" element={<Leaves />} />
             <Route path="/people/:id" element={<PersonDetail />} />
             <Route path="/settings" element={<Settings />} />
           </>
         ) : (
-          <Route path="/me" element={<MyProfile />} />
+          <>
+            <Route path="/me" element={<MyProfile />} />
+            <Route path="/timeoff" element={<TimeOff />} />
+          </>
         )}
       </Route>
 

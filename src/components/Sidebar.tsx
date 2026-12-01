@@ -5,6 +5,7 @@ import {
   Users,
   GraduationCap,
   Building2,
+  CalendarDays,
   Settings,
   UserCircle,
   X,
@@ -17,9 +18,13 @@ const hrNav = [
   { to: '/employees', label: 'Employees', icon: Users },
   { to: '/interns', label: 'Interns', icon: GraduationCap },
   { to: '/departments', label: 'Departments', icon: Building2 },
+  { to: '/leaves', label: 'Leaves', icon: CalendarDays },
 ]
 
-const employeeNav = [{ to: '/me', label: 'My Profile', icon: UserCircle, end: true }]
+const employeeNav = [
+  { to: '/me', label: 'My Profile', icon: UserCircle, end: true },
+  { to: '/timeoff', label: 'Time off', icon: CalendarDays },
+]
 
 export default function Sidebar({
   open,

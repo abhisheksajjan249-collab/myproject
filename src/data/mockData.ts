@@ -1,4 +1,4 @@
-import type { Person } from '../types'
+import type { Leave, Person } from '../types'
 
 export const DEPARTMENTS = [
   'Engineering',
@@ -169,5 +169,49 @@ export const seedPeople: Person[] = [
     stipend: 25000,
     university: 'NMIMS Mumbai',
     createdAt: '2024-01-10T09:00:00.000Z',
+  },
+]
+
+// Dates are generated relative to "now" so the "on leave today" views always
+// have live data to show.
+function iso(offsetDays: number) {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  return d.toISOString().slice(0, 10)
+}
+
+export const seedLeaves: Leave[] = [
+  {
+    id: 'L-5001',
+    personId: 'E-1003',
+    type: 'sick',
+    from: iso(-1),
+    to: iso(1),
+    reason: 'Viral fever — doctor advised rest.',
+    status: 'approved',
+    createdBy: 'hr',
+    createdAt: iso(-2) + 'T09:00:00.000Z',
+  },
+  {
+    id: 'L-5002',
+    personId: 'I-2001',
+    type: 'wfh',
+    from: iso(0),
+    to: iso(0),
+    reason: 'Working from home today.',
+    status: 'approved',
+    createdBy: 'hr',
+    createdAt: iso(-1) + 'T09:00:00.000Z',
+  },
+  {
+    id: 'L-5003',
+    personId: 'E-1002',
+    type: 'vacation',
+    from: iso(6),
+    to: iso(10),
+    reason: 'Family trip.',
+    status: 'pending',
+    createdBy: 'employee',
+    createdAt: iso(0) + 'T09:00:00.000Z',
   },
 ]

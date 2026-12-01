@@ -128,6 +128,16 @@ under **Login access**.
 > text for the demo. A real backend must hash passwords and issue tokens — the
 > auth logic is isolated in `src/context/HRContext.tsx` for exactly that swap.
 
+## Leave & time off
+
+- **HR → Leaves**: mark approved leave for anyone (type, date range, reason),
+  see **who's on leave today**, and **approve/reject** employee requests.
+- **Employee → Time off**: see **who's out of office today** across the org,
+  review their own leave history, and **request leave** (goes to HR as pending).
+- The **dashboard** shows an **On leave today** stat. Leave data persists in the
+  browser alongside people, and the seed includes someone out today so the views
+  are never empty.
+
 ## End-to-end tests (Playwright)
 
 ```bash

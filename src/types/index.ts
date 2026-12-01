@@ -49,3 +49,21 @@ export interface Session {
   email: string
   personId?: string // set when role === 'employee'
 }
+
+export type LeaveType = 'casual' | 'sick' | 'vacation' | 'wfh' | 'unpaid'
+export type LeaveStatus = 'approved' | 'pending' | 'rejected'
+
+export interface Leave {
+  id: string
+  personId: string
+  type: LeaveType
+  from: string // ISO date (YYYY-MM-DD)
+  to: string // ISO date (YYYY-MM-DD)
+  reason: string
+  status: LeaveStatus
+  createdBy: 'hr' | 'employee'
+  createdAt: string
+}
+
+export type NewLeave = Omit<Leave, 'id' | 'createdAt'>
+

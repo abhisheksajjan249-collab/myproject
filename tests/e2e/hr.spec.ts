@@ -83,3 +83,48 @@ test('HR can sign out', async ({ page }) => {
   await page.getByTitle('Sign out').click()
   await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
 })
+
+test('HR dashboard surfaces the on-leave-today stat', async ({ page }) => {
+  await loginAsHR(page)
+  await expect(page.getByText('On leave today')).toBeVisible()
+})
+
+test('HR can mark leave for an employee', async ({ page }) => {
+  await loginAsHR(page)
+  await page.getByRole('link', { name: 'Leaves' }).click()
+  await expect(page.getByRole('heading', { name: 'Leave management' })).toBeVisible()
+
+  // open the modal and submit (person + dates are prefilled)
+  await page.getByRole('button', { name: 'Mark leave' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Mark leave' }).click()
+
+  await expect(page.getByText(/leave marked for/i)).toBeVisible()
+})
+
+test('employee sees who is out today and can request leave', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Employee' }).click()
+  await page.getByRole('button', { name: /sign in as employee/i }).click()
+
+  await page.getByRole('link', { name: 'Time off' }).click()
+  await expect(page.getByRole('heading', { name: 'Time off' })).toBeVisible()
+  await expect(page.getByText('Out of office today')).toBeVisible()
+  // seeded people on leave today
+  await expect(page.getByText('Kabir Singh')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Request leave' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Request leave' }).click()
+
+  await expect(page.getByText(/request submitted/i)).toBeVisible()
+  await expect(page.getByText('pending')).toBeVisible()
+})
+
+test('employees cannot open the HR leaves page', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('button', { name: 'Employee' }).click()
+  await page.getByRole('button', { name: /sign in as employee/i }).click()
+  await page.goto('/leaves')
+  await expect(page).toHaveURL(/\/me$/)
+})
