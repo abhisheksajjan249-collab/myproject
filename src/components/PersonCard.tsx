@@ -1,0 +1,80 @@
+import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+import { Briefcase, Mail, MapPin } from 'lucide-react'
+import type { Person } from '../types'
+import Avatar from './Avatar'
+import StatusBadge from './StatusBadge'
+import { tenure } from '../lib/format'
+
+export default function PersonCard({ person }: { person: Person }) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      whileHover={{ y: -4 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+    >
+      <Link
+        to={`/people/${person.id}`}
+        className="card group block overflow-hidden transition hover:shadow-glow"
+      >
+        <div className="relative h-16 bg-gradient-to-r from-brand-600/90 to-accent-500/90">
+          <div className="absolute inset-0 bg-grid-dark bg-[length:16px_16px] opacity-40" />
+          <div className="absolute left-5 top-8">
+            <Avatar
+              first={person.firstName}
+              last={person.lastName}
+              color={person.avatarColor}
+              size={56}
+            />
+          </div>
+          <span className="absolute right-3 top-3 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">
+            {person.id}
+          </span>
+        </div>
+
+        <div className="px-5 pb-5 pt-9">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-slate-900 group-hover:text-brand-600">
+                {person.firstName} {person.lastName}
+              </h3>
+              <p className="text-sm text-slate-500">{person.position}</p>
+            </div>
+            <StatusBadge status={person.status} />
+          </div>
+
+          <div className="mt-4 space-y-2 text-sm text-slate-500">
+            <div className="flex items-center gap-2">
+              <Briefcase size={14} className="text-slate-400" />
+              {person.department}
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin size={14} className="text-slate-400" />
+              {person.location}
+            </div>
+            <div className="flex items-center gap-2 truncate">
+              <Mail size={14} className="shrink-0 text-slate-400" />
+              <span className="truncate">{person.email}</span>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+            <span
+              className={`chip ${
+                person.role === 'employee'
+                  ? 'bg-brand-50 text-brand-700'
+                  : 'bg-accent-500/10 text-accent-600'
+              }`}
+            >
+              {person.role === 'employee' ? 'Employee' : 'Intern'}
+            </span>
+            <span className="text-slate-400">{tenure(person.startDate)} tenure</span>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  )
+}

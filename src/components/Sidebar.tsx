@@ -1,0 +1,115 @@
+import { NavLink } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import {
+  LayoutDashboard,
+  Users,
+  GraduationCap,
+  Building2,
+  Settings,
+  X,
+} from 'lucide-react'
+import Logo from './Logo'
+
+const nav = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/employees', label: 'Employees', icon: Users },
+  { to: '/interns', label: 'Interns', icon: GraduationCap },
+  { to: '/departments', label: 'Departments', icon: Building2 },
+]
+
+export default function Sidebar({
+  open,
+  onClose,
+}: {
+  open: boolean
+  onClose: () => void
+}) {
+  return (
+    <>
+      {/* mobile backdrop */}
+      <div
+        className={`fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm transition-opacity lg:hidden ${
+          open ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        onClick={onClose}
+      />
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-ink-900 text-slate-300 transition-transform duration-300 lg:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {/* glow accents */}
+        <div className="pointer-events-none absolute -left-10 top-10 h-40 w-40 rounded-full bg-brand-600/30 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-20 right-0 h-40 w-40 rounded-full bg-accent-500/20 blur-3xl" />
+
+        <div className="flex items-center justify-between px-6 py-6">
+          <Logo light />
+          <button
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-white/5 lg:hidden"
+            aria-label="Close menu"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav className="relative flex-1 space-y-1 px-4">
+          {nav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `group relative flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active"
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-600 to-accent-500 shadow-glow"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <item.icon size={18} className="relative z-10" />
+                  <span className="relative z-10">{item.label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="relative px-4 pb-6">
+          <NavLink
+            to="/settings"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition ${
+                isActive
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              }`
+            }
+          >
+            <Settings size={18} />
+            Settings
+          </NavLink>
+
+          <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4">
+            <p className="text-xs font-semibold text-white">Need the backend?</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              This is the UI layer. Data persists locally until the API is wired
+              up.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </>
+  )
+}
