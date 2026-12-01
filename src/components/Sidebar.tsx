@@ -34,9 +34,14 @@ export default function Sidebar({
         onClick={onClose}
       />
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-ink-900 text-slate-300 transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col overflow-y-auto bg-ink-900 text-slate-300 transition-transform duration-300 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
+        style={{
+          paddingTop: 'env(safe-area-inset-top)',
+          paddingBottom: 'env(safe-area-inset-bottom)',
+          paddingLeft: 'env(safe-area-inset-left)',
+        }}
       >
         {/* glow accents */}
         <div className="pointer-events-none absolute -left-10 top-10 h-40 w-40 rounded-full bg-brand-600/30 blur-3xl" />

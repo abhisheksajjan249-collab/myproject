@@ -7,31 +7,35 @@ export default {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // Primary — orange (from the CodeOrigin.AI mark)
         brand: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
+          50: '#fff7ed',
+          100: '#ffedd5',
+          200: '#fed7aa',
+          300: '#fdba74',
+          400: '#fb923c',
+          500: '#f97316',
+          600: '#ea580c',
+          700: '#c2410c',
+          800: '#9a3412',
+          900: '#7c2d12',
         },
+        // Accent — amber / gold (top of the logo gradient)
         accent: {
-          400: '#22d3ee',
-          500: '#06b6d4',
-          600: '#0891b2',
+          300: '#fcd34d',
+          400: '#fbbf24',
+          500: '#f59e0b',
+          600: '#d97706',
         },
+        // Ink — the dark circuit tone
         ink: {
-          900: '#0b1020',
-          800: '#121936',
-          700: '#1b2447',
+          900: '#0d1526',
+          800: '#141d33',
+          700: '#1d2842',
         },
       },
       boxShadow: {
-        glow: '0 0 0 1px rgba(99,102,241,0.15), 0 10px 40px -10px rgba(99,102,241,0.45)',
+        glow: '0 0 0 1px rgba(249,115,22,0.18), 0 12px 40px -10px rgba(234,88,12,0.45)',
         card: '0 1px 2px rgba(16,24,40,0.05), 0 8px 24px -12px rgba(16,24,40,0.15)',
       },
       keyframes: {

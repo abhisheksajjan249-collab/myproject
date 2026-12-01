@@ -31,7 +31,7 @@ export default function Login() {
   }
 
   return (
-    <div className="relative grid min-h-screen lg:grid-cols-2">
+    <div className="relative grid min-h-[100dvh] lg:grid-cols-2">
       {/* Left: brand panel */}
       <div className="relative hidden overflow-hidden bg-ink-900 lg:block">
         <div className="absolute inset-0 bg-grid-dark bg-[length:28px_28px] opacity-30" />
@@ -67,8 +67,8 @@ export default function Login() {
               transition={{ delay: 0.2 }}
               className="mt-4 text-slate-400"
             >
-              Register, track and manage every employee and intern at Code
-              Origin.Ai from one calm, fast console.
+              Register, track and manage every employee and intern at
+              CodeOrigin.AI from one calm, fast console.
             </motion.p>
 
             <motion.div
@@ -90,7 +90,7 @@ export default function Login() {
 
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck size={14} />
-            Internal HR access · Code Origin.Ai © 2026
+            Internal HR access · CodeOrigin.AI © 2026
           </div>
         </div>
       </div>

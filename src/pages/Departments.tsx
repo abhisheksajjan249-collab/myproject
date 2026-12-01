@@ -8,7 +8,7 @@ import PageHeader from '../components/PageHeader'
 
 const GRADIENTS = [
   'from-brand-600 to-brand-400',
-  'from-accent-500 to-sky-400',
+  'from-sky-500 to-blue-400',
   'from-fuchsia-500 to-pink-400',
   'from-emerald-500 to-teal-400',
   'from-amber-500 to-orange-400',
@@ -38,7 +38,7 @@ export default function Departments() {
     <div>
       <PageHeader
         title="Departments"
-        subtitle="Teams across Code Origin.Ai and their headcount"
+        subtitle="Teams across CodeOrigin.AI and their headcount"
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -75,7 +75,7 @@ export default function Departments() {
                 {d.employees} emp
               </span>
               <span className="flex items-center gap-1.5">
-                <GraduationCap size={15} className="text-accent-500" />
+                <GraduationCap size={15} className="text-sky-500" />
                 {d.interns} interns
               </span>
             </div>

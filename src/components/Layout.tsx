@@ -10,13 +10,20 @@ export default function Layout() {
   const location = useLocation()
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[100dvh] bg-slate-50">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="lg:pl-72">
         <Topbar onMenu={() => setMenuOpen(true)} query={query} onQuery={setQuery} />
 
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+          style={{
+            paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+            paddingRight: 'max(1rem, env(safe-area-inset-right))',
+            paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))',
+          }}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

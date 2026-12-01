@@ -1,6 +1,6 @@
-# Code Origin.Ai — HR Console
+# CodeOrigin.AI — HR Console
 
-An HR registration & tracking application for **Code Origin.Ai**. HR signs in and
+An HR registration & tracking application for **CodeOrigin.AI**. HR signs in and
 registers, searches, filters and tracks **employees** and **interns**, with a live
 dashboard of headcount, departments and workforce status.
 
@@ -59,6 +59,19 @@ src/
   pages/                Login, Dashboard, Employees, Interns, Departments,
                         PersonDetail, Settings
 ```
+
+## Brand & platforms
+
+- The logo is an **original inline SVG recreation** of the CodeOrigin.AI mark
+  (amber angular "C" + dark circuit "C"), in `src/components/Logo.tsx`
+  (`<Logo />` / `<BrandMark />`). It scales crisply at any size and flips its
+  dark tone to white on dark surfaces.
+- The whole UI is themed to the logo palette: **orange → amber** gradients with a
+  dark **ink** base; interns use a complementary sky tone so they read distinctly.
+- **Responsive** from mobile to desktop. It's also an installable **PWA**
+  (`site.webmanifest`, maskable icon, Apple touch icon, `theme-color`,
+  `apple-mobile-web-app` meta and iOS safe-area insets), so it can be added to the
+  home screen and run full-screen on **iOS and Android** as well as desktop/laptop.
 
 ## Screens
 

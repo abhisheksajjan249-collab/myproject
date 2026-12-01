@@ -66,7 +66,7 @@ export default function PersonCard({ person }: { person: Person }) {
               className={`chip ${
                 person.role === 'employee'
                   ? 'bg-brand-50 text-brand-700'
-                  : 'bg-accent-500/10 text-accent-600'
+                  : 'bg-sky-50 text-sky-600'
               }`}
             >
               {person.role === 'employee' ? 'Employee' : 'Intern'}

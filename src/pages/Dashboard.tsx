@@ -70,7 +70,7 @@ export default function Dashboard() {
     <div>
       <PageHeader
         title={`Welcome back, ${greetName} 👋`}
-        subtitle="Here's what's happening across Code Origin.Ai today."
+        subtitle="Here's what's happening across CodeOrigin.AI today."
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -85,7 +85,7 @@ export default function Dashboard() {
           label="Interns"
           value={stats.interns}
           icon={GraduationCap}
-          gradient="from-accent-500 to-sky-400"
+          gradient="from-sky-500 to-blue-400"
           index={1}
         />
         <StatCard
@@ -218,7 +218,7 @@ export default function Dashboard() {
                 className={`chip ${
                   p.role === 'employee'
                     ? 'bg-brand-50 text-brand-700'
-                    : 'bg-accent-500/10 text-accent-600'
+                    : 'bg-sky-50 text-sky-600'
                 }`}
               >
                 {p.role === 'employee' ? 'Employee' : 'Intern'}

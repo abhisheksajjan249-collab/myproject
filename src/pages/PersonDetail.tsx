@@ -120,7 +120,7 @@ export default function PersonDetail() {
                 className={`chip ${
                   person.role === 'employee'
                     ? 'bg-brand-50 text-brand-700'
-                    : 'bg-accent-500/10 text-accent-600'
+                    : 'bg-sky-50 text-sky-600'
                 }`}
               >
                 {person.role === 'employee' ? 'Employee' : 'Intern'}
@@ -177,7 +177,7 @@ export default function PersonDetail() {
 
           <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">
             <p className="text-sm text-slate-400">
-              {tenure(person.startDate)} with Code Origin.Ai
+              {tenure(person.startDate)} with CodeOrigin.AI
             </p>
             {confirm ? (
               <div className="flex items-center gap-2">
