@@ -89,6 +89,35 @@ export async function ensureSchema() {
   await sql`create table if not exists announcements (
     id text primary key, title text not null, body text not null, tone text default 'info',
     author text default 'HR', created_at timestamptz default now())`
+
+  // Self-heal: add any columns missing from tables created by older schema
+  // versions, so ordered SELECTs and inserts can't fail with "column ... does
+  // not exist".
+  await sql`alter table people add column if not exists created_at timestamptz default now()`
+  await sql`alter table people add column if not exists created_by text`
+  await sql`alter table people add column if not exists password_hash text`
+  await sql`alter table people add column if not exists username text`
+  await sql`alter table people add column if not exists avatar_color text default 'from-brand-600 to-accent-400'`
+  await sql`alter table people add column if not exists start_date date`
+  await sql`alter table people add column if not exists employment_type text`
+  await sql`alter table people add column if not exists salary integer`
+  await sql`alter table people add column if not exists manager text`
+  await sql`alter table people add column if not exists mentor text`
+  await sql`alter table people add column if not exists duration_months integer`
+  await sql`alter table people add column if not exists stipend integer`
+  await sql`alter table people add column if not exists university text`
+  await sql`alter table leaves add column if not exists created_at timestamptz default now()`
+  await sql`alter table leaves add column if not exists created_by text default 'hr'`
+  await sql`alter table leaves add column if not exists reason text default ''`
+  await sql`alter table leaves add column if not exists status text default 'pending'`
+  await sql`alter table leaves add column if not exists from_date date`
+  await sql`alter table leaves add column if not exists to_date date`
+  await sql`alter table leaves add column if not exists person_id text`
+  await sql`alter table leaves add column if not exists type text`
+  await sql`alter table announcements add column if not exists created_at timestamptz default now()`
+  await sql`alter table announcements add column if not exists tone text default 'info'`
+  await sql`alter table announcements add column if not exists author text default 'HR'`
+
   schemaReady = true
 }
 
