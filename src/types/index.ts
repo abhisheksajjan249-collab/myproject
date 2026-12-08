@@ -247,6 +247,26 @@ export interface TrackingItem {
   status: string
 }
 
+export interface LeaveBalanceRow {
+  type: LeaveType
+  entitled: number | null
+  used: number
+  remaining: number | null
+  capped: boolean
+}
+
+export interface LeaveBalanceResponse {
+  personId: string
+  year: number
+  balances: LeaveBalanceRow[]
+}
+
+export interface Holiday {
+  id: string
+  date: string
+  name: string
+}
+
 export interface EngagementResponse {
   today: string
   windowDays: number

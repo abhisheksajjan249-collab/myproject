@@ -107,3 +107,27 @@ create table if not exists hr_tasks (
 create index if not exists idx_recognitions_person on recognitions(person_id);
 create index if not exists idx_feedback_status on feedback(status);
 create index if not exists idx_tasks_status on hr_tasks(status);
+
+-- ── Module: Leave Balance Management (migration 001) ─────────────────────────
+
+-- Per-person, per-year entitlement overrides. "Used" is computed from approved
+-- rows in `leaves`; defaults apply when no row exists here.
+create table if not exists leave_balances (
+  id         text primary key,
+  person_id  text not null,
+  year       integer not null,
+  type       text not null,
+  entitled   integer default 0,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists uq_leave_balances
+  on leave_balances (person_id, year, type);
+
+-- Company holiday calendar (HR-managed, readable by everyone).
+create table if not exists holidays (
+  id           text primary key,
+  holiday_date date not null,
+  name         text not null,
+  created_at   timestamptz not null default now()
+);
+create index if not exists idx_holidays_date on holidays(holiday_date);

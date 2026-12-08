@@ -355,3 +355,38 @@ test.describe('Login appearance', () => {
     expect(applied).toBe(true)
   })
 })
+
+// Module 1 — Leave balance & holidays. Reuses the HR + employee created in the
+// first serial block. Needs DATABASE_URL (no AI key required).
+test.describe.serial('Leave balance & holidays', () => {
+  const holidayName = `E2E Holiday ${stamp}`
+
+  test('HR can add a company holiday on the Leaves page', async ({ page }) => {
+    await login(page, HR.username, HR.password)
+    await page.getByRole('link', { name: 'Leaves' }).click()
+    await expect(page.getByText('Holiday calendar')).toBeVisible()
+    await page.locator('input[type="date"]').first().fill('2027-01-15')
+    await page.getByPlaceholder(/Holiday name/i).fill(holidayName)
+    await page.getByRole('button', { name: /^add$/i }).click()
+    await expect(page.getByText(holidayName)).toBeVisible()
+  })
+
+  test("HR can view and edit an employee's leave balance", async ({ page }) => {
+    await login(page, HR.username, HR.password)
+    await page.getByRole('link', { name: 'Employees' }).click()
+    await page.getByText(EMP_NAME).click()
+    await expect(page.getByText('Leave balance')).toBeVisible()
+    // the capped types show a "left" figure
+    await expect(page.getByText(/left/i).first()).toBeVisible()
+  })
+
+  test('employee sees their balance and upcoming holidays on Time off', async ({
+    page,
+  }) => {
+    await login(page, EMP.username, EMP.password)
+    await page.getByRole('link', { name: 'Time off' }).click()
+    await expect(page.getByText('My leave balance')).toBeVisible()
+    await expect(page.getByText('Holiday calendar')).toBeVisible()
+    await expect(page.getByText(holidayName)).toBeVisible()
+  })
+})

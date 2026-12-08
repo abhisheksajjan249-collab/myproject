@@ -19,6 +19,7 @@ import { useState } from 'react'
 import { useHR } from '../context/HRContext'
 import Avatar from '../components/Avatar'
 import StatusBadge from '../components/StatusBadge'
+import LeaveBalanceCard from '../components/leave/LeaveBalanceCard'
 import { formatDate, formatINR, tenure } from '../lib/format'
 import type { Status } from '../types'
 
@@ -57,7 +58,11 @@ export default function PersonDetail() {
     { icon: Building2, label: 'Department', value: person.department },
     { icon: Briefcase, label: 'Position', value: person.position },
     { icon: MapPin, label: 'Location', value: person.location },
-    { icon: Calendar, label: 'Start date', value: formatDate(person.startDate) },
+    {
+      icon: Calendar,
+      label: 'Start date',
+      value: formatDate(person.startDate),
+    },
   ]
 
   const extra =
@@ -68,8 +73,16 @@ export default function PersonDetail() {
             label: 'Employment type',
             value: person.employmentType?.replace('_', ' ') ?? '—',
           },
-          { icon: Wallet, label: 'Annual CTC', value: formatINR(person.salary) },
-          { icon: UserCog, label: 'Reporting manager', value: person.manager || '—' },
+          {
+            icon: Wallet,
+            label: 'Annual CTC',
+            value: formatINR(person.salary),
+          },
+          {
+            icon: UserCog,
+            label: 'Reporting manager',
+            value: person.manager || '—',
+          },
         ]
       : [
           { icon: UserCog, label: 'Mentor', value: person.mentor || '—' },
@@ -81,9 +94,15 @@ export default function PersonDetail() {
           {
             icon: Calendar,
             label: 'Duration',
-            value: person.durationMonths ? `${person.durationMonths} months` : '—',
+            value: person.durationMonths
+              ? `${person.durationMonths} months`
+              : '—',
           },
-          { icon: Wallet, label: 'Monthly stipend', value: formatINR(person.stipend) },
+          {
+            icon: Wallet,
+            label: 'Monthly stipend',
+            value: formatINR(person.stipend),
+          },
         ]
 
   function handleDelete() {
@@ -155,21 +174,21 @@ export default function PersonDetail() {
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
               Update status:
             </span>
-            {(['active', 'onboarding', 'on_leave', 'completed'] as Status[]).map(
-              (s) => (
-                <button
-                  key={s}
-                  onClick={() => updatePerson(person.id, { status: s })}
-                  className={`chip transition ${
-                    person.status === s
-                      ? 'bg-brand-600 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {s.replace('_', ' ')}
-                </button>
-              ),
-            )}
+            {(
+              ['active', 'onboarding', 'on_leave', 'completed'] as Status[]
+            ).map((s) => (
+              <button
+                key={s}
+                onClick={() => updatePerson(person.id, { status: s })}
+                className={`chip transition ${
+                  person.status === s
+                    ? 'bg-brand-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {s.replace('_', ' ')}
+              </button>
+            ))}
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -241,7 +260,10 @@ export default function PersonDetail() {
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 sm:col-span-2">
-                  <button onClick={() => setEditCreds(false)} className="btn-ghost">
+                  <button
+                    onClick={() => setEditCreds(false)}
+                    className="btn-ghost"
+                  >
                     Cancel
                   </button>
                   <button onClick={saveCreds} className="btn-primary">
@@ -266,8 +288,9 @@ export default function PersonDetail() {
               </div>
             )}
             <p className="mt-3 text-xs text-slate-400">
-              The {person.role} signs in from the <b>Employee</b> tab with these.
-              Passwords are stored hashed on the server and never shown here.
+              The {person.role} signs in from the <b>Employee</b> tab with
+              these. Passwords are stored hashed on the server and never shown
+              here.
             </p>
           </div>
 
@@ -278,7 +301,10 @@ export default function PersonDetail() {
             {confirm ? (
               <div className="flex items-center gap-2">
                 <span className="text-sm text-slate-500">Are you sure?</span>
-                <button onClick={handleDelete} className="btn bg-rose-600 text-white hover:bg-rose-500">
+                <button
+                  onClick={handleDelete}
+                  className="btn bg-rose-600 text-white hover:bg-rose-500"
+                >
                   Yes, remove
                 </button>
                 <button onClick={() => setConfirm(false)} className="btn-ghost">
@@ -296,6 +322,11 @@ export default function PersonDetail() {
           </div>
         </div>
       </motion.div>
+
+      {/* Leave balance — HR can view and adjust the annual entitlement */}
+      <div className="mt-6">
+        <LeaveBalanceCard personId={person.id} editable />
+      </div>
     </div>
   )
 }

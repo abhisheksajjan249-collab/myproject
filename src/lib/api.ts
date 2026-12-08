@@ -6,6 +6,8 @@ import type {
   Recognition,
   HrTask,
   EngagementResponse,
+  LeaveBalanceResponse,
+  Holiday,
 } from '../types'
 
 const TOKEN_LS = 'co.hr.token.v1'
@@ -157,5 +159,32 @@ export const api = {
     request(
       'DELETE',
       `/api/engagement?resource=tasks&id=${encodeURIComponent(id)}`,
+    ),
+
+  // Leave balance & holidays (Module 1) — via the hrms dispatcher
+  leaveBalances: (personId?: string, year?: number) =>
+    request<LeaveBalanceResponse>(
+      'GET',
+      `/api/hrms?resource=leave-balances${
+        personId ? `&personId=${encodeURIComponent(personId)}` : ''
+      }${year ? `&year=${year}` : ''}`,
+    ),
+  setEntitlement: (d: {
+    personId: string
+    year?: number
+    type: string
+    entitled: number
+  }) => request('POST', '/api/hrms?resource=leave-balances', d),
+  holidays: (year?: number) =>
+    request<Holiday[]>(
+      'GET',
+      `/api/hrms?resource=holidays${year ? `&year=${year}` : ''}`,
+    ),
+  addHoliday: (d: { date: string; name: string }) =>
+    request<Holiday>('POST', '/api/hrms?resource=holidays', d),
+  deleteHoliday: (id: string) =>
+    request(
+      'DELETE',
+      `/api/hrms?resource=holidays&id=${encodeURIComponent(id)}`,
     ),
 }

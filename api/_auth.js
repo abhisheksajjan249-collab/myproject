@@ -110,6 +110,15 @@ export async function ensureSchema() {
     assignee text default '', related_person_id text, due_date date,
     priority text default 'medium', status text default 'pending',
     created_by text default '', created_at timestamptz default now())`
+  // Module: Leave Balance Management
+  await sql`create table if not exists leave_balances (
+    id text primary key, person_id text not null, year integer not null, type text not null,
+    entitled integer default 0, created_at timestamptz default now())`
+  await sql`create unique index if not exists uq_leave_balances
+    on leave_balances (person_id, year, type)`
+  await sql`create table if not exists holidays (
+    id text primary key, holiday_date date not null, name text not null,
+    created_at timestamptz default now())`
 
   // Column self-heal (for tables made by older schema versions) runs once per
   // process — these ALTERs are idempotent but add latency, so we gate them.
