@@ -1,0 +1,77 @@
+name: CI
+
+# Runs the checks this project's offline dev sandbox can't: TypeScript build,
+# unit tests, and a real Playwright end-to-end run in a browser.
+#
+# The `build` job always runs. The `e2e` job runs only when a DATABASE_URL
+# secret is configured (point it at a STAGING Neon database — the suite writes
+# real rows). Add repo secrets under Settings → Secrets and variables → Actions:
+#   DATABASE_URL          (required for e2e; use a STAGING db, never production)
+#   SUPERADMIN_USERNAME   (optional; defaults match the app)
+#   SUPERADMIN_PASSWORD   (optional)
+#   AUTH_SECRET           (optional)
+#   BLOB_READ_WRITE_TOKEN (optional; only needed to exercise file upload/preview)
+#   OPENROUTER_API_KEY    (optional; AI tests fall back to the heuristic without it)
+
+on:
+  push:
+    branches: [main, feature/hr-app-frontend]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Typecheck · Unit · Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Production build
+        run: npm run build
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    needs: build
+    env:
+      CI: 'true'
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SUPERADMIN_USERNAME: ${{ secrets.SUPERADMIN_USERNAME }}
+      SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
+      AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Skip notice (no staging DB secret)
+        if: ${{ env.DATABASE_URL == '' }}
+        run: echo "::notice::DATABASE_URL secret is not set — skipping E2E. Add a STAGING DATABASE_URL secret to enable it."
+      - name: Install dependencies
+        if: ${{ env.DATABASE_URL != '' }}
+        run: npm install
+      - name: Install Playwright (chromium)
+        if: ${{ env.DATABASE_URL != '' }}
+        run: npx playwright install --with-deps chromium
+      - name: Run end-to-end tests
+        if: ${{ env.DATABASE_URL != '' }}
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: ${{ always() && env.DATABASE_URL != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
