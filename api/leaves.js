@@ -1,5 +1,6 @@
 import { sql, hasDb } from './_db.js'
 import { requireAuth, ensureSchema, readBody, toISODate } from './_auth.js'
+import { visibleLeavesForEmployee } from './_leavevis.js'
 
 function toLeave(r) {
   return {
@@ -31,7 +32,12 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const rows = await sql`select * from leaves order by from_date desc`
-      res.status(200).json(rows.map(toLeave))
+      const all = rows.map(toLeave)
+      // HR/super-admin see everything; employees get their own records plus
+      // only others' approved leaves (reason stripped) — see _leavevis.js.
+      res
+        .status(200)
+        .json(isStaff ? all : visibleLeavesForEmployee(all, auth.sub))
       return
     }
 
@@ -64,7 +70,8 @@ export default async function handler(req, res) {
         res.status(400).json({ error: 'id and status are required.' })
         return
       }
-      const rows = await sql`update leaves set status = ${b.status} where id = ${id} returning *`
+      const rows =
+        await sql`update leaves set status = ${b.status} where id = ${id} returning *`
       res.status(200).json(rows[0] ? toLeave(rows[0]) : null)
       return
     }
