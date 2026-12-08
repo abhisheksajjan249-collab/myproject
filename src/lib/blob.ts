@@ -1,44 +1,76 @@
-// Client-direct upload to Vercel Blob. Bytes go straight from the browser to
-// Blob (never through our serverless function), so there's no body-size limit
-// and no multipart handling. Our `/api/hrms?resource=blob-upload` route only
-// issues a scoped, authenticated token (it verifies the session token we pass
-// in clientPayload). After the upload resolves we persist metadata via our API.
+// Upload a file by POSTing its raw bytes to our own authenticated endpoint,
+// which validates and stores it in Vercel Blob server-side. No client token and
+// no @vercel/blob in the browser bundle — just a normal authenticated request.
 import { getToken } from './api'
 
-export interface UploadResult {
+export interface UploadedDocument {
+  id: string
+  personId: string
+  category: string
+  filename: string
   url: string
-  pathname: string
   contentType: string
   size: number
-  filename: string
+  createdAt: string
 }
 
-export async function uploadFile(
+async function postFile(
   file: File,
-  opts: { kind: 'photo' | 'document'; personId: string; category?: string },
-): Promise<UploadResult> {
-  const { upload } = await import('@vercel/blob/client')
-  const folder = opts.kind === 'photo' ? 'photos' : 'documents'
-  const pathname = `${folder}/${opts.personId}/${Date.now()}-${file.name}`
-  const blob = await upload(pathname, file, {
-    // NOTE: a private store enforces privacy via the server-issued token. If
-    // your installed @vercel/blob requires access:'private' for a private
-    // store, switch this to 'private' (it will type-check on that version).
-    access: 'public',
-    contentType: file.type,
-    handleUploadUrl: '/api/hrms?resource=blob-upload',
-    clientPayload: JSON.stringify({
-      token: getToken(),
-      kind: opts.kind,
-      personId: opts.personId,
-      category: opts.category,
-    }),
-  })
-  return {
-    url: blob.url,
-    pathname: blob.pathname,
-    contentType: file.type,
-    size: file.size,
-    filename: file.name,
+  params: Record<string, string>,
+): Promise<unknown> {
+  const qs = new URLSearchParams(params).toString()
+  let res: Response
+  try {
+    res = await fetch(`/api/hrms?${qs}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+      },
+      body: file,
+    })
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection.')
   }
+  const text = await res.text()
+  let data: unknown = null
+  try {
+    data = text ? JSON.parse(text) : null
+  } catch {
+    /* non-JSON */
+  }
+  if (!res.ok) {
+    throw new Error(
+      (data as { error?: string })?.error || `Upload failed (${res.status})`,
+    )
+  }
+  return data
+}
+
+/** Upload a profile photo for a person. Returns the new signed photo URL. */
+export async function uploadPhoto(
+  file: File,
+  personId: string,
+): Promise<{ ok: boolean; url: string | null }> {
+  return (await postFile(file, {
+    resource: 'upload',
+    kind: 'photo',
+    personId,
+    filename: file.name,
+  })) as { ok: boolean; url: string | null }
+}
+
+/** Upload a document for a person (HR only). Returns the saved record. */
+export async function uploadDocument(
+  file: File,
+  personId: string,
+  category: string,
+): Promise<UploadedDocument> {
+  return (await postFile(file, {
+    resource: 'upload',
+    kind: 'document',
+    personId,
+    category,
+    filename: file.name,
+  })) as UploadedDocument
 }

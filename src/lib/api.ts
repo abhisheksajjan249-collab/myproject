@@ -197,15 +197,6 @@ export const api = {
         personId ? `&personId=${encodeURIComponent(personId)}` : ''
       }`,
     ),
-  saveDocument: (d: {
-    personId: string
-    category: string
-    filename: string
-    pathname: string
-    url: string
-    contentType: string
-    size: number
-  }) => request<EmployeeDocument>('POST', '/api/hrms?resource=documents', d),
   deleteDocument: (id: string) =>
     request(
       'DELETE',
@@ -216,13 +207,6 @@ export const api = {
       'GET',
       `/api/hrms?resource=document-url&id=${encodeURIComponent(id)}`,
     ),
-  setPhoto: (d: {
-    personId?: string
-    url: string
-    pathname: string
-    contentType: string
-    size: number
-  }) => request('POST', '/api/hrms?resource=photo', d),
   photoUrl: (personId?: string) =>
     request<{ url: string | null }>(
       'GET',

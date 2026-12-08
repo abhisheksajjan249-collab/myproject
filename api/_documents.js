@@ -22,7 +22,9 @@ export const DOCUMENT_TYPES = [
 ]
 
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024 // 4 MB
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024 // 10 MB
+// Uploads post through our serverless function, so cap under Vercel's ~4.5 MB
+// request-body limit.
+export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024 // 4 MB
 
 export function allowedTypes(kind) {
   return kind === 'photo' ? PHOTO_TYPES : DOCUMENT_TYPES

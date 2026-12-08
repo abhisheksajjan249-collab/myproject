@@ -4,18 +4,11 @@
 //   • leave-balances  — GET (own / HR any), POST entitlement (HR)
 //   • holidays        — GET (all), POST/DELETE (HR)
 import { sql, hasDb } from './_db.js'
-import {
-  requireAuth,
-  verifyToken,
-  ensureSchema,
-  readBody,
-  toISODate,
-} from './_auth.js'
+import { requireAuth, ensureSchema, readBody, toISODate } from './_auth.js'
 import { computeBalances } from './_leavebalance.js'
 import {
   validateUpload,
-  allowedTypes,
-  maxBytes,
+  buildPathname,
   pickDocCategory,
   toDocument,
 } from './_documents.js'
@@ -155,50 +148,82 @@ async function holidays(req, res, auth) {
 // ── blob-upload: issues a scoped, time-limited client-upload token ──────────
 // The @vercel/blob/client `upload()` call hits this route WITHOUT our session
 // header, so we authenticate via the signed token passed in clientPayload.
-async function blobUpload(req, res) {
-  let handleUpload
+// Read the raw request bytes (binary upload). The dev bridge stashes them on
+// req.rawBody; on Vercel we read the stream directly.
+async function getRawBody(req) {
+  if (req.rawBody) return req.rawBody
+  if (Buffer.isBuffer(req.body)) return req.body
+  if (typeof req.body === 'string') return Buffer.from(req.body)
+  const chunks = []
+  for await (const c of req) chunks.push(c)
+  return Buffer.concat(chunks)
+}
+
+// ── upload: server-side upload to Vercel Blob (no client token dance) ───────
+// The browser POSTs the raw file bytes to this authenticated route; we validate
+// and store them with put(). Documents are HR-only; a photo is self-or-HR.
+async function uploadHandler(req, res, auth) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' })
+    return
+  }
+  const isStaff = auth.role === 'hr' || auth.role === 'super_admin'
+  const kind = req.query?.kind === 'photo' ? 'photo' : 'document'
+  const personId = req.query?.personId || auth.sub
+
+  if (kind === 'document' && !isStaff) {
+    res.status(403).json({ error: 'HR access required.' })
+    return
+  }
+  if (kind === 'photo' && !isStaff && personId !== auth.sub) {
+    res.status(403).json({ error: 'You can only set your own photo.' })
+    return
+  }
+
+  const contentType = (req.headers['content-type'] || '').split(';')[0].trim()
+  const buf = await getRawBody(req)
+  const check = validateUpload({ kind, contentType, size: buf.length })
+  if (!check.ok) {
+    res.status(400).json({ error: check.error })
+    return
+  }
+
+  const filename = req.query?.filename || (kind === 'photo' ? 'photo' : 'file')
+  const pathname = buildPathname({ kind, personId, filename })
+
+  let put
   try {
-    ;({ handleUpload } = await import('@vercel/blob/client'))
+    ;({ put } = await import('@vercel/blob'))
   } catch {
     res.status(503).json({ error: 'File storage is not available.' })
     return
   }
+  let blob
   try {
-    const json = await handleUpload({
-      body: req.body,
-      request: req,
+    blob = await put(pathname, buf, {
+      access: 'private', // private store
       token: BLOB_TOKEN,
-      onBeforeGenerateToken: async (_pathname, clientPayload) => {
-        const p = JSON.parse(clientPayload || '{}')
-        const a = verifyToken(p.token)
-        if (!a) throw new Error('Unauthorized')
-        const isStaff = a.role === 'hr' || a.role === 'super_admin'
-        const kind = p.kind === 'photo' ? 'photo' : 'document'
-        // Documents are HR-managed; a photo may only be set by its owner or HR.
-        if (kind === 'document' && !isStaff)
-          throw new Error('HR access required.')
-        if (kind === 'photo' && !isStaff && p.personId !== a.sub)
-          throw new Error('You can only set your own photo.')
-        return {
-          allowedContentTypes: allowedTypes(kind),
-          maximumSizeInBytes: maxBytes(kind),
-          addRandomSuffix: true,
-          tokenPayload: JSON.stringify({
-            kind,
-            personId: p.personId,
-            by: a.sub,
-          }),
-        }
-      },
-      onUploadCompleted: async () => {
-        // Metadata is persisted by the client after upload() resolves (the
-        // webhook can't reach localhost in dev), so nothing to do here.
-      },
+      contentType,
+      addRandomSuffix: true,
     })
-    res.status(200).json(json)
   } catch (e) {
-    res.status(400).json({ error: String(e?.message || e) })
+    res.status(502).json({ error: `Blob upload failed: ${e?.message || e}` })
+    return
   }
+
+  if (kind === 'photo') {
+    await sql`update people set photo_url = ${blob.url}, photo_pathname = ${blob.pathname} where id = ${personId}`
+    res.status(200).json({ ok: true, url: await signedReadUrl(blob.url) })
+    return
+  }
+
+  const id = 'D-' + Date.now()
+  const rows = await sql`insert into documents
+    (id, person_id, category, filename, pathname, url, content_type, size, uploaded_by)
+    values (${id}, ${personId}, ${pickDocCategory(req.query?.category)},
+    ${String(filename).slice(0, 200)}, ${blob.pathname}, ${blob.url},
+    ${contentType}, ${buf.length}, ${auth.sub}) returning *`
+  res.status(201).json(toDocument(rows[0]))
 }
 
 // ── documents: metadata CRUD (bytes live in Blob) ───────────────────────────
@@ -341,10 +366,6 @@ export default async function handler(req, res) {
   try {
     await ensureSchema()
 
-    // Client-direct upload authenticates via its own signed clientPayload, not
-    // our Authorization header, so it runs before the header auth gate.
-    if (resource === 'blob-upload') return await blobUpload(req, res)
-
     const auth = requireAuth(req)
     if (!auth) {
       res.status(401).json({ error: 'Unauthorized' })
@@ -353,6 +374,7 @@ export default async function handler(req, res) {
     if (resource === 'leave-balances')
       return await leaveBalances(req, res, auth)
     if (resource === 'holidays') return await holidays(req, res, auth)
+    if (resource === 'upload') return await uploadHandler(req, res, auth)
     if (resource === 'documents') return await documents(req, res, auth)
     if (resource === 'document-url') return await documentUrl(req, res, auth)
     if (resource === 'photo') return await photo(req, res, auth)

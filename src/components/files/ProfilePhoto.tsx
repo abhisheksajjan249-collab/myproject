@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 import { api } from '../../lib/api'
-import { uploadFile } from '../../lib/blob'
+import { uploadPhoto } from '../../lib/blob'
 import Avatar from '../Avatar'
 
 /**
@@ -47,15 +47,9 @@ export default function ProfilePhoto({
     setBusy(true)
     setError('')
     try {
-      const up = await uploadFile(file, { kind: 'photo', personId })
-      await api.setPhoto({
-        personId,
-        url: up.url,
-        pathname: up.pathname,
-        contentType: up.contentType,
-        size: up.size,
-      })
-      await loadPhoto()
+      const r = await uploadPhoto(file, personId)
+      if (r.url) setUrl(r.url)
+      else await loadPhoto()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.')
     } finally {

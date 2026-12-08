@@ -8,7 +8,12 @@ import { pathToFileURL } from 'node:url'
 // read process.env) can see DATABASE_URL, OPENROUTER_API_KEY, etc. This does
 // not rely on Vite's prefix filtering.
 function loadDotenv(dir: string) {
-  const files = ['.env', '.env.local', '.env.development', '.env.development.local']
+  const files = [
+    '.env',
+    '.env.local',
+    '.env.development',
+    '.env.development.local',
+  ]
   for (const name of files) {
     const file = path.join(dir, name)
     if (!fs.existsSync(file)) continue
@@ -52,11 +57,19 @@ function apiDevBridge(): PluginOption {
         if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method || '')) {
           const chunks: Buffer[] = []
           for await (const c of req) chunks.push(c as Buffer)
-          const raw = Buffer.concat(chunks).toString('utf8')
-          try {
-            req.body = raw ? JSON.parse(raw) : {}
-          } catch {
-            req.body = {}
+          const raw = Buffer.concat(chunks)
+          // Keep the raw bytes available for binary uploads (file endpoints),
+          // and parse JSON only for JSON requests.
+          req.rawBody = raw
+          const ct = (req.headers['content-type'] || '') as string
+          if (!ct || ct.includes('application/json')) {
+            try {
+              req.body = raw.length ? JSON.parse(raw.toString('utf8')) : {}
+            } catch {
+              req.body = {}
+            }
+          } else {
+            req.body = undefined
           }
         }
 
@@ -91,7 +104,9 @@ export default defineConfig(() => {
   console.log(
     process.env.DATABASE_URL
       ? g('[db] DATABASE_URL loaded ✓')
-      : y('[db] DATABASE_URL MISSING — put it in .env in the project root and restart `npm run dev`'),
+      : y(
+          '[db] DATABASE_URL MISSING — put it in .env in the project root and restart `npm run dev`',
+        ),
   )
   console.log(
     process.env.OPENROUTER_API_KEY

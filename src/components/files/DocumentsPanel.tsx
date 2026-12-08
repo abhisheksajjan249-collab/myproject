@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FileText, Upload, Download, Trash2, Loader2 } from 'lucide-react'
 import { api } from '../../lib/api'
-import { uploadFile } from '../../lib/blob'
+import { uploadDocument } from '../../lib/blob'
 import type { EmployeeDocument } from '../../types'
 import { formatDate } from '../../lib/format'
 
@@ -59,20 +59,7 @@ export default function DocumentsPanel({
     setBusy(true)
     setError('')
     try {
-      const up = await uploadFile(file, {
-        kind: 'document',
-        personId,
-        category,
-      })
-      await api.saveDocument({
-        personId,
-        category,
-        filename: up.filename,
-        pathname: up.pathname,
-        url: up.url,
-        contentType: up.contentType,
-        size: up.size,
-      })
+      await uploadDocument(file, personId, category)
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.')
