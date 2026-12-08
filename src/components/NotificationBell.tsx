@@ -1,106 +1,54 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bell, Clock, CalendarDays, UserPlus, CheckCircle2 } from 'lucide-react'
+import {
+  Bell,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Award,
+  Megaphone,
+  Trash2,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useHR } from '../context/HRContext'
-import { leavesOnDate, todayISO, LEAVE_TYPE_META } from '../lib/leave'
+import { api } from '../lib/api'
+import type { AppNotification, NotificationType } from '../types'
 import { formatDate } from '../lib/format'
 
-interface Notif {
-  id: string
-  icon: LucideIcon
-  tone: string
-  title: string
-  body: string
+const META: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
+  leave_approved: {
+    icon: CheckCircle2,
+    tone: 'bg-emerald-50 text-emerald-600',
+  },
+  leave_rejected: { icon: XCircle, tone: 'bg-rose-50 text-rose-600' },
+  leave_requested: { icon: Clock, tone: 'bg-amber-50 text-amber-600' },
+  recognition: { icon: Award, tone: 'bg-brand-50 text-brand-600' },
+  announcement: { icon: Megaphone, tone: 'bg-sky-50 text-sky-600' },
 }
 
-const READ_LS = 'co.hr.notif.read.v1'
-
 export default function NotificationBell() {
-  const { isHR, session, people, leaves } = useHR()
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [read, setRead] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(READ_LS) || '[]')
-    } catch {
-      return []
-    }
-  })
+  const [items, setItems] = useState<AppNotification[]>([])
+  const [unread, setUnread] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
 
-  const items = useMemo<Notif[]>(() => {
-    const today = todayISO()
-    const nameOf = (id: string) => {
-      const p = people.find((x) => x.id === id)
-      return p ? `${p.firstName} ${p.lastName}` : id
+  const load = useCallback(async () => {
+    try {
+      const r = await api.notifications()
+      setItems(r.items)
+      setUnread(r.unread)
+    } catch {
+      /* ignore transient errors */
     }
-    const list: Notif[] = []
+  }, [])
 
-    if (isHR) {
-      leaves
-        .filter((l) => l.status === 'pending')
-        .forEach((l) =>
-          list.push({
-            id: 'pl-' + l.id,
-            icon: Clock,
-            tone: 'bg-amber-50 text-amber-600',
-            title: 'Leave request',
-            body: `${nameOf(l.personId)} requested ${LEAVE_TYPE_META[l.type].label} (${formatDate(l.from)}–${formatDate(l.to)})`,
-          }),
-        )
-      const out = leavesOnDate(leaves, today)
-      if (out.length)
-        list.push({
-          id: 'out-' + today,
-          icon: CalendarDays,
-          tone: 'bg-brand-50 text-brand-600',
-          title: 'On leave today',
-          body: `${out.length} ${out.length === 1 ? 'person is' : 'people are'} out today`,
-        })
-      ;[...people]
-        .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-        .slice(0, 2)
-        .forEach((p) =>
-          list.push({
-            id: 'reg-' + p.id,
-            icon: UserPlus,
-            tone: 'bg-emerald-50 text-emerald-600',
-            title: 'Team member',
-            body: `${p.firstName} ${p.lastName} · ${p.position}`,
-          }),
-        )
-    } else {
-      leaves
-        .filter((l) => l.personId === session?.personId && l.status !== 'pending')
-        .slice(0, 4)
-        .forEach((l) =>
-          list.push({
-            id: 'ml-' + l.id,
-            icon: CheckCircle2,
-            tone:
-              l.status === 'approved'
-                ? 'bg-emerald-50 text-emerald-600'
-                : 'bg-rose-50 text-rose-600',
-            title: `Leave ${l.status}`,
-            body: `${LEAVE_TYPE_META[l.type].label} · ${formatDate(l.from)}–${formatDate(l.to)}`,
-          }),
-        )
-      const out = leavesOnDate(leaves, today).filter(
-        (l) => l.personId !== session?.personId,
-      )
-      if (out.length)
-        list.push({
-          id: 'out-' + today,
-          icon: CalendarDays,
-          tone: 'bg-brand-50 text-brand-600',
-          title: 'Out of office',
-          body: `${out.length} teammate${out.length === 1 ? '' : 's'} out today`,
-        })
-    }
-    return list
-  }, [isHR, session, people, leaves])
-
-  const unread = items.filter((i) => !read.includes(i.id)).length
+  // Initial load + light polling so new events show without a refresh.
+  useEffect(() => {
+    load()
+    const t = setInterval(load, 30000)
+    return () => clearInterval(t)
+  }, [load])
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
@@ -110,14 +58,33 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', onDoc)
   }, [open])
 
-  function toggle() {
+  async function toggle() {
     const next = !open
     setOpen(next)
-    if (next && items.length) {
-      const ids = items.map((i) => i.id)
-      setRead(ids)
-      localStorage.setItem(READ_LS, JSON.stringify(ids))
+    if (next && unread > 0) {
+      setUnread(0)
+      setItems((list) => list.map((n) => ({ ...n, read: true })))
+      try {
+        await api.markNotificationsRead()
+      } catch {
+        /* ignore */
+      }
     }
+  }
+
+  async function clearAll() {
+    setItems([])
+    setUnread(0)
+    try {
+      await api.clearNotifications()
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function openItem(n: AppNotification) {
+    setOpen(false)
+    if (n.link) navigate(n.link)
   }
 
   return (
@@ -130,7 +97,7 @@ export default function NotificationBell() {
         <Bell size={19} />
         {unread > 0 && (
           <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-            {unread}
+            {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
@@ -146,28 +113,50 @@ export default function NotificationBell() {
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <p className="font-bold text-slate-900">Notifications</p>
-              <span className="chip bg-slate-100 text-slate-500">
-                {items.length}
-              </span>
+              {items.length > 0 && (
+                <button
+                  onClick={clearAll}
+                  className="flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-rose-600"
+                  title="Clear all"
+                >
+                  <Trash2 size={13} /> Clear
+                </button>
+              )}
             </div>
             <div className="max-h-96 overflow-y-auto">
               {items.length ? (
-                items.map((n) => (
-                  <div
-                    key={n.id}
-                    className="flex items-start gap-3 border-b border-slate-50 px-4 py-3 last:border-0"
-                  >
-                    <div className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg ${n.tone}`}>
-                      <n.icon size={17} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-800">
-                        {n.title}
-                      </p>
-                      <p className="text-sm text-slate-500">{n.body}</p>
-                    </div>
-                  </div>
-                ))
+                items.map((n) => {
+                  const m = META[n.type] || META.announcement
+                  return (
+                    <button
+                      key={n.id}
+                      onClick={() => openItem(n)}
+                      className={`flex w-full items-start gap-3 border-b border-slate-50 px-4 py-3 text-left last:border-0 transition hover:bg-slate-50 ${
+                        n.read ? '' : 'bg-brand-50/30'
+                      }`}
+                    >
+                      <div
+                        className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg ${m.tone}`}
+                      >
+                        <m.icon size={17} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-slate-800">
+                          {n.title}
+                        </p>
+                        <p className="truncate text-sm text-slate-500">
+                          {n.body}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-400">
+                          {formatDate(n.createdAt)}
+                        </p>
+                      </div>
+                      {!n.read && (
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent-500" />
+                      )}
+                    </button>
+                  )
+                })
               ) : (
                 <p className="px-4 py-10 text-center text-sm text-slate-400">
                   You're all caught up 🎉

@@ -9,6 +9,7 @@ import type {
   LeaveBalanceResponse,
   Holiday,
   EmployeeDocument,
+  AppNotification,
 } from '../types'
 
 const TOKEN_LS = 'co.hr.token.v1'
@@ -202,4 +203,18 @@ export const api = {
       'DELETE',
       `/api/hrms?resource=documents&id=${encodeURIComponent(id)}`,
     ),
+
+  // Notification center
+  notifications: () =>
+    request<{ items: AppNotification[]; unread: number }>(
+      'GET',
+      '/api/hrms?resource=notifications',
+    ),
+  markNotificationsRead: (id?: string) =>
+    request(
+      'PATCH',
+      `/api/hrms?resource=notifications${id ? `&id=${encodeURIComponent(id)}` : '&all=1'}`,
+    ),
+  clearNotifications: () =>
+    request('DELETE', '/api/hrms?resource=notifications'),
 }

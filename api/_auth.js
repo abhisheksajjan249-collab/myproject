@@ -126,6 +126,13 @@ export async function ensureSchema() {
     content_type text default '', size integer default 0, uploaded_by text default '',
     created_at timestamptz default now())`
   await sql`create index if not exists idx_documents_person on documents (person_id)`
+  // Module: Notifications
+  await sql`create table if not exists notifications (
+    id text primary key, recipient_id text not null, type text not null,
+    title text not null, body text default '', link text default '',
+    read boolean default false, created_at timestamptz default now())`
+  await sql`create index if not exists idx_notifications_recipient
+    on notifications (recipient_id, read)`
 
   // Column self-heal (for tables made by older schema versions) runs once per
   // process — these ALTERs are idempotent but add latency, so we gate them.

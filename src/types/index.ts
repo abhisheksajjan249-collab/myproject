@@ -268,6 +268,23 @@ export interface Holiday {
   name: string
 }
 
+export type NotificationType =
+  | 'leave_approved'
+  | 'leave_rejected'
+  | 'leave_requested'
+  | 'recognition'
+  | 'announcement'
+
+export interface AppNotification {
+  id: string
+  type: NotificationType
+  title: string
+  body: string
+  link: string
+  read: boolean
+  createdAt: string
+}
+
 export interface EmployeeDocument {
   id: string
   personId: string

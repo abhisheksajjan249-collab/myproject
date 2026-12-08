@@ -1,5 +1,6 @@
 import { sql, hasDb } from './_db.js'
 import { requireAuth, ensureSchema, readBody } from './_auth.js'
+import { createNotifications, announcementNotification } from './_notify.js'
 
 function toAnn(r) {
   return {
@@ -27,7 +28,8 @@ export default async function handler(req, res) {
     await ensureSchema()
 
     if (req.method === 'GET') {
-      const rows = await sql`select * from announcements order by created_at desc`
+      const rows =
+        await sql`select * from announcements order by created_at desc`
       res.status(200).json(rows.map(toAnn))
       return
     }
@@ -44,9 +46,21 @@ export default async function handler(req, res) {
         return
       }
       const id = 'A-' + Date.now()
-      const rows = await sql`insert into announcements (id, title, body, tone, author)
+      const rows =
+        await sql`insert into announcements (id, title, body, tone, author)
         values (${id}, ${b.title}, ${b.body}, ${b.tone || 'info'}, ${auth.name || 'HR'})
         returning *`
+      // Notify every employee/intern about the new announcement (best-effort).
+      try {
+        const ppl = await sql`select id from people`
+        await createNotifications(
+          sql,
+          ppl.map((r) => r.id),
+          announcementNotification({ title: b.title }),
+        )
+      } catch {
+        /* best-effort */
+      }
       res.status(201).json(toAnn(rows[0]))
       return
     }

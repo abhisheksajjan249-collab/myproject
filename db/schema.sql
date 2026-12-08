@@ -150,3 +150,16 @@ create index if not exists idx_documents_person on documents(person_id);
 
 alter table people add column if not exists photo_url text;
 alter table people add column if not exists photo_pathname text;
+
+-- ── Module: Notifications (migration 003) ────────────────────────────────────
+create table if not exists notifications (
+  id           text primary key,
+  recipient_id text not null,
+  type         text not null,
+  title        text not null,
+  body         text default '',
+  link         text default '',
+  read         boolean default false,
+  created_at   timestamptz not null default now()
+);
+create index if not exists idx_notifications_recipient on notifications(recipient_id, read);

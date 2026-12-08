@@ -4,6 +4,7 @@
 import { sql, hasDb } from './_db.js'
 import { requireAuth, ensureSchema, readBody } from './_auth.js'
 import { RECOGNITION_CATEGORIES, pickCategory } from './_engagement.js'
+import { createNotifications, recognitionNotification } from './_notify.js'
 
 function toRecognition(r) {
   return {
@@ -62,7 +63,17 @@ export default async function handler(req, res) {
         (id, person_id, category, message, given_by)
         values (${id}, ${b.personId}, ${category}, ${message.slice(0, 1000)}, ${auth.name || 'HR'})
         returning *`
-      res.status(201).json(toRecognition(rows[0]))
+      const rec = toRecognition(rows[0])
+      try {
+        await createNotifications(
+          sql,
+          [rec.personId],
+          recognitionNotification(rec),
+        )
+      } catch {
+        /* best-effort */
+      }
+      res.status(201).json(rec)
       return
     }
 

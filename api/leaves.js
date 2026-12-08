@@ -1,6 +1,11 @@
 import { sql, hasDb } from './_db.js'
 import { requireAuth, ensureSchema, readBody, toISODate } from './_auth.js'
 import { visibleLeavesForEmployee } from './_leavevis.js'
+import {
+  createNotifications,
+  leaveDecisionNotification,
+  leaveRequestNotification,
+} from './_notify.js'
 
 function toLeave(r) {
   return {
@@ -55,7 +60,32 @@ export default async function handler(req, res) {
         (id, person_id, type, from_date, to_date, reason, status, created_by)
         values (${id}, ${personId}, ${b.type || 'casual'}, ${b.from}, ${b.to},
         ${b.reason || ''}, ${status}, ${isStaff ? 'hr' : 'employee'}) returning *`
-      res.status(201).json(toLeave(rows[0]))
+      const leave = toLeave(rows[0])
+      // When an employee files a pending request, notify every HR/super-admin.
+      if (!isStaff) {
+        try {
+          const [hr, who] = await Promise.all([
+            sql`select id from users where role in ('hr','super_admin')`,
+            sql`select first_name, last_name from people where id = ${personId}`,
+          ])
+          const name = who[0]
+            ? `${who[0].first_name} ${who[0].last_name}`
+            : personId
+          await createNotifications(
+            sql,
+            hr.map((r) => r.id),
+            leaveRequestNotification({
+              personName: name,
+              type: leave.type,
+              from: leave.from,
+              to: leave.to,
+            }),
+          )
+        } catch {
+          /* notifications are best-effort */
+        }
+      }
+      res.status(201).json(leave)
       return
     }
 
@@ -72,7 +102,23 @@ export default async function handler(req, res) {
       }
       const rows =
         await sql`update leaves set status = ${b.status} where id = ${id} returning *`
-      res.status(200).json(rows[0] ? toLeave(rows[0]) : null)
+      const leave = rows[0] ? toLeave(rows[0]) : null
+      // Notify the employee when their leave is approved or rejected.
+      if (
+        leave &&
+        (leave.status === 'approved' || leave.status === 'rejected')
+      ) {
+        try {
+          await createNotifications(
+            sql,
+            [leave.personId],
+            leaveDecisionNotification(leave),
+          )
+        } catch {
+          /* best-effort */
+        }
+      }
+      res.status(200).json(leave)
       return
     }
 

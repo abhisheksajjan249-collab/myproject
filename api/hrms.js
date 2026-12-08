@@ -12,6 +12,7 @@ import {
   pickDocCategory,
   toDocument,
 } from './_documents.js'
+import { toNotification } from './_notify.js'
 
 function currentYear() {
   return new Date().getFullYear()
@@ -306,6 +307,35 @@ async function documents(req, res, auth) {
   res.status(405).json({ error: 'Method not allowed' })
 }
 
+// ── notifications: per-user notification center ─────────────────────────────
+async function notifications(req, res, auth) {
+  if (req.method === 'GET') {
+    const rows = await sql`select * from notifications
+      where recipient_id = ${auth.sub} order by created_at desc limit 50`
+    const [{ count }] = await sql`select count(*)::int as count
+      from notifications where recipient_id = ${auth.sub} and read = false`
+    res.status(200).json({ items: rows.map(toNotification), unread: count })
+    return
+  }
+  if (req.method === 'PATCH') {
+    // mark all (?all=1) or one (?id=) as read — only the user's own rows
+    if (req.query?.id) {
+      await sql`update notifications set read = true
+        where id = ${req.query.id} and recipient_id = ${auth.sub}`
+    } else {
+      await sql`update notifications set read = true where recipient_id = ${auth.sub}`
+    }
+    res.status(200).json({ ok: true })
+    return
+  }
+  if (req.method === 'DELETE') {
+    await sql`delete from notifications where recipient_id = ${auth.sub}`
+    res.status(200).json({ ok: true })
+    return
+  }
+  res.status(405).json({ error: 'Method not allowed' })
+}
+
 // ── document-file: stream a document's bytes (authenticated) ────────────────
 async function documentFile(req, res, auth) {
   const isStaff = auth.role === 'hr' || auth.role === 'super_admin'
@@ -371,6 +401,7 @@ export default async function handler(req, res) {
     if (resource === 'documents') return await documents(req, res, auth)
     if (resource === 'document-file') return await documentFile(req, res, auth)
     if (resource === 'photo-file') return await photoFile(req, res, auth)
+    if (resource === 'notifications') return await notifications(req, res, auth)
     res.status(404).json({ error: 'Unknown resource' })
   } catch (e) {
     res.status(500).json({ error: String(e?.message || e) })
