@@ -131,3 +131,22 @@ create table if not exists holidays (
   created_at   timestamptz not null default now()
 );
 create index if not exists idx_holidays_date on holidays(holiday_date);
+
+-- ── Module: Employee photos & documents (migration 002) ──────────────────────
+-- File bytes live in Vercel Blob (private store); Postgres stores only metadata.
+create table if not exists documents (
+  id           text primary key,
+  person_id    text not null,
+  category     text default 'other',
+  filename     text not null,
+  pathname     text not null,
+  url          text not null,
+  content_type text default '',
+  size         integer default 0,
+  uploaded_by  text default '',
+  created_at   timestamptz not null default now()
+);
+create index if not exists idx_documents_person on documents(person_id);
+
+alter table people add column if not exists photo_url text;
+alter table people add column if not exists photo_pathname text;

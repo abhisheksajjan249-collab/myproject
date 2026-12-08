@@ -26,6 +26,7 @@ export interface Person {
   startDate: string // ISO date
   birthDate?: string // ISO date (optional, employee-managed)
   avatarColor: string
+  photoUrl?: string // Vercel Blob url (private); displayed via a signed read URL
   // login credentials (managed by HR). The API hashes the password server-side
   // and never returns it, so `password` is only set when creating/updating.
   username?: string
@@ -265,6 +266,19 @@ export interface Holiday {
   id: string
   date: string
   name: string
+}
+
+export interface EmployeeDocument {
+  id: string
+  personId: string
+  category: string
+  filename: string
+  pathname: string
+  url: string
+  contentType: string
+  size: number
+  uploadedBy: string
+  createdAt: string
 }
 
 export interface EngagementResponse {

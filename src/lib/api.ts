@@ -8,6 +8,7 @@ import type {
   EngagementResponse,
   LeaveBalanceResponse,
   Holiday,
+  EmployeeDocument,
 } from '../types'
 
 const TOKEN_LS = 'co.hr.token.v1'
@@ -186,5 +187,47 @@ export const api = {
     request(
       'DELETE',
       `/api/hrms?resource=holidays&id=${encodeURIComponent(id)}`,
+    ),
+
+  // Documents & photos (files in Vercel Blob)
+  documents: (personId?: string) =>
+    request<EmployeeDocument[]>(
+      'GET',
+      `/api/hrms?resource=documents${
+        personId ? `&personId=${encodeURIComponent(personId)}` : ''
+      }`,
+    ),
+  saveDocument: (d: {
+    personId: string
+    category: string
+    filename: string
+    pathname: string
+    url: string
+    contentType: string
+    size: number
+  }) => request<EmployeeDocument>('POST', '/api/hrms?resource=documents', d),
+  deleteDocument: (id: string) =>
+    request(
+      'DELETE',
+      `/api/hrms?resource=documents&id=${encodeURIComponent(id)}`,
+    ),
+  documentUrl: (id: string) =>
+    request<{ url: string | null }>(
+      'GET',
+      `/api/hrms?resource=document-url&id=${encodeURIComponent(id)}`,
+    ),
+  setPhoto: (d: {
+    personId?: string
+    url: string
+    pathname: string
+    contentType: string
+    size: number
+  }) => request('POST', '/api/hrms?resource=photo', d),
+  photoUrl: (personId?: string) =>
+    request<{ url: string | null }>(
+      'GET',
+      `/api/hrms?resource=photo-url${
+        personId ? `&personId=${encodeURIComponent(personId)}` : ''
+      }`,
     ),
 }

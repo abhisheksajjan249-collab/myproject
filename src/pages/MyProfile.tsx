@@ -15,7 +15,8 @@ import {
   Loader2,
 } from 'lucide-react'
 import { useHR } from '../context/HRContext'
-import Avatar from '../components/Avatar'
+import ProfilePhoto from '../components/files/ProfilePhoto'
+import DocumentsPanel from '../components/files/DocumentsPanel'
 import StatusBadge from '../components/StatusBadge'
 import PageHeader from '../components/PageHeader'
 import { formatDate, formatINR, tenure } from '../lib/format'
@@ -138,11 +139,13 @@ export default function MyProfile() {
         <div className="p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <Avatar
+              <ProfilePhoto
+                personId={person.id}
                 first={person.firstName}
                 last={person.lastName}
                 color={person.avatarColor}
                 size={72}
+                editable
               />
               <div>
                 <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
@@ -256,6 +259,10 @@ export default function MyProfile() {
           </div>
         </div>
       </motion.div>
+
+      <div className="mt-6">
+        <DocumentsPanel personId={person.id} />
+      </div>
     </div>
   )
 }

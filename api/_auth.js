@@ -119,6 +119,13 @@ export async function ensureSchema() {
   await sql`create table if not exists holidays (
     id text primary key, holiday_date date not null, name text not null,
     created_at timestamptz default now())`
+  // Module: Employee photos & documents (files stored in Vercel Blob)
+  await sql`create table if not exists documents (
+    id text primary key, person_id text not null, category text default 'other',
+    filename text not null, pathname text not null, url text not null,
+    content_type text default '', size integer default 0, uploaded_by text default '',
+    created_at timestamptz default now())`
+  await sql`create index if not exists idx_documents_person on documents (person_id)`
 
   // Column self-heal (for tables made by older schema versions) runs once per
   // process — these ALTERs are idempotent but add latency, so we gate them.
@@ -138,6 +145,8 @@ export async function ensureSchema() {
   await sql`alter table people add column if not exists stipend integer`
   await sql`alter table people add column if not exists university text`
   await sql`alter table people add column if not exists birth_date date`
+  await sql`alter table people add column if not exists photo_url text`
+  await sql`alter table people add column if not exists photo_pathname text`
   await sql`alter table leaves add column if not exists created_at timestamptz default now()`
   await sql`alter table leaves add column if not exists created_by text default 'hr'`
   await sql`alter table leaves add column if not exists reason text default ''`

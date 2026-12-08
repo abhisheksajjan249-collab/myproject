@@ -390,3 +390,48 @@ test.describe.serial('Leave balance & holidays', () => {
     await expect(page.getByText(holidayName)).toBeVisible()
   })
 })
+
+// Module — Photos & Documents. These cover rendering + access control, which
+// work from the DB without live Blob. The actual file upload/download must be
+// verified on a Vercel deployment (Blob can't run in CI/local without a token).
+test.describe.serial('Photos & documents', () => {
+  test('employee sees their own Documents panel on My Profile', async ({
+    page,
+  }) => {
+    await login(page, EMP.username, EMP.password)
+    await page.getByRole('link', { name: 'My Profile' }).click()
+    await expect(page.getByRole('heading', { name: 'Documents' })).toBeVisible()
+    // employees have no upload control (HR-managed)
+    await expect(page.getByRole('button', { name: /upload/i })).toHaveCount(0)
+  })
+
+  test('HR can manage documents on an employee page', async ({ page }) => {
+    await login(page, HR.username, HR.password)
+    await page.getByRole('link', { name: 'Employees' }).click()
+    await page.getByText(EMP_NAME).click()
+    await expect(page.getByRole('heading', { name: 'Documents' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /upload/i })).toBeVisible()
+  })
+
+  test('employees cannot read HR-only document lists via the API', async ({
+    request,
+    page,
+  }) => {
+    // sign in as employee to get a token from localStorage
+    await login(page, EMP.username, EMP.password)
+    const token = await page.evaluate(() =>
+      localStorage.getItem('co.hr.token.v1'),
+    )
+    // asking for ANOTHER person's documents must not reveal them: the API
+    // ignores personId for employees and only ever returns their own.
+    const res = await request.get(
+      '/api/hrms?resource=documents&personId=E-0000',
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+    expect(res.ok()).toBeTruthy()
+    const body = await res.json()
+    expect(Array.isArray(body)).toBe(true)
+    // none of the returned docs belong to someone else
+    for (const d of body) expect(d.personId).not.toBe('E-0000')
+  })
+})
