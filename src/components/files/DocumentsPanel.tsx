@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FileText, Upload, Download, Trash2, Loader2 } from 'lucide-react'
 import { api } from '../../lib/api'
-import { uploadDocument } from '../../lib/blob'
+import { uploadDocument, fetchBlobObjectUrl } from '../../lib/blob'
 import type { EmployeeDocument } from '../../types'
 import { formatDate } from '../../lib/format'
 
@@ -71,8 +71,15 @@ export default function DocumentsPanel({
 
   async function download(id: string) {
     try {
-      const { url } = await api.documentUrl(id)
-      if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      const url = await fetchBlobObjectUrl(
+        `/api/hrms?resource=document-file&id=${encodeURIComponent(id)}`,
+      )
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+        setTimeout(() => URL.revokeObjectURL(url), 60000)
+      } else {
+        setError('Could not open the document.')
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not open the document.')
     }

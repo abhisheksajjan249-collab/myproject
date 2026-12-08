@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
-import { api } from '../../lib/api'
-import { uploadPhoto } from '../../lib/blob'
+import { uploadPhoto, fetchBlobObjectUrl } from '../../lib/blob'
 import Avatar from '../Avatar'
 
 /**
@@ -29,16 +28,21 @@ export default function ProfilePhoto({
   const fileRef = useRef<HTMLInputElement>(null)
 
   const loadPhoto = useCallback(async () => {
-    try {
-      const r = await api.photoUrl(personId)
-      setUrl(r.url)
-    } catch {
-      setUrl(null)
-    }
+    const objUrl = await fetchBlobObjectUrl(
+      `/api/hrms?resource=photo-file&personId=${encodeURIComponent(personId)}`,
+    )
+    setUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return objUrl
+    })
   }, [personId])
 
   useEffect(() => {
     loadPhoto()
+    // revoke the object URL on unmount
+    return () =>
+      setUrl((prev) => (prev ? (URL.revokeObjectURL(prev), null) : null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadPhoto])
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -47,9 +51,8 @@ export default function ProfilePhoto({
     setBusy(true)
     setError('')
     try {
-      const r = await uploadPhoto(file, personId)
-      if (r.url) setUrl(r.url)
-      else await loadPhoto()
+      await uploadPhoto(file, personId)
+      await loadPhoto()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.')
     } finally {

@@ -22,23 +22,33 @@ const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN || undefined
 // Generate a time-limited read URL for a private blob. Isolated + defensive so
 // a missing/renamed SDK export can never crash the module (Module 1 etc. keep
 // working); only this read path is affected until verified on a Vercel deploy.
-// VERIFY ON DEPLOY: confirm the signing export for your @vercel/blob version.
-async function signedReadUrl(blobUrl) {
+// Read a private blob's bytes server-side using the read-write token, then the
+// caller streams them back through our authenticated endpoint. This avoids any
+// version-specific signing SDK export — just an authenticated fetch.
+async function fetchBlobBytes(blobUrl) {
   if (!blobUrl) return null
-  try {
-    const blob = await import('@vercel/blob')
-    if (typeof blob.getDownloadUrl === 'function') {
-      return await blob.getDownloadUrl(blobUrl, { token: BLOB_TOKEN })
-    }
-    if (typeof blob.generateSignedUrl === 'function') {
-      return await blob.generateSignedUrl(blobUrl, { token: BLOB_TOKEN })
-    }
-  } catch {
-    /* fall through */
+  const resp = await fetch(blobUrl, {
+    headers: BLOB_TOKEN ? { authorization: `Bearer ${BLOB_TOKEN}` } : {},
+  })
+  if (!resp.ok) return null
+  const arrayBuf = await resp.arrayBuffer()
+  return {
+    buffer: Buffer.from(arrayBuf),
+    contentType: resp.headers.get('content-type') || 'application/octet-stream',
   }
-  // Fallback (works for public stores; for a private store replace with the
-  // signed-URL call your installed SDK version exposes).
-  return blobUrl
+}
+
+function streamBytes(res, bytes, { filename } = {}) {
+  res.setHeader('content-type', bytes.contentType)
+  res.setHeader('cache-control', 'private, max-age=60')
+  if (filename) {
+    res.setHeader(
+      'content-disposition',
+      `inline; filename="${filename.replace(/"/g, '')}"`,
+    )
+  }
+  res.statusCode = 200
+  res.end(bytes.buffer)
 }
 
 // ── leave-balances ──────────────────────────────────────────────────────────
@@ -213,7 +223,7 @@ async function uploadHandler(req, res, auth) {
 
   if (kind === 'photo') {
     await sql`update people set photo_url = ${blob.url}, photo_pathname = ${blob.pathname} where id = ${personId}`
-    res.status(200).json({ ok: true, url: await signedReadUrl(blob.url) })
+    res.status(200).json({ ok: true })
     return
   }
 
@@ -296,15 +306,16 @@ async function documents(req, res, auth) {
   res.status(405).json({ error: 'Method not allowed' })
 }
 
-// ── document-url: signed read URL for one document ──────────────────────────
-async function documentUrl(req, res, auth) {
+// ── document-file: stream a document's bytes (authenticated) ────────────────
+async function documentFile(req, res, auth) {
   const isStaff = auth.role === 'hr' || auth.role === 'super_admin'
   const id = req.query?.id
   if (!id) {
     res.status(400).json({ error: 'id is required' })
     return
   }
-  const rows = await sql`select person_id, url from documents where id = ${id}`
+  const rows = await sql`select person_id, url, filename, content_type
+    from documents where id = ${id}`
   const doc = rows[0]
   if (!doc) {
     res.status(404).json({ error: 'Not found' })
@@ -314,47 +325,29 @@ async function documentUrl(req, res, auth) {
     res.status(403).json({ error: 'You can only access your own documents.' })
     return
   }
-  res.status(200).json({ url: await signedReadUrl(doc.url) })
-}
-
-// ── photo: set / read an employee profile photo ─────────────────────────────
-async function photo(req, res, auth) {
-  const isStaff = auth.role === 'hr' || auth.role === 'super_admin'
-
-  if (req.method === 'POST') {
-    const b = readBody(req)
-    const personId = isStaff ? b.personId || auth.sub : auth.sub
-    if (!isStaff && personId !== auth.sub) {
-      res.status(403).json({ error: 'You can only set your own photo.' })
-      return
-    }
-    if (!b.url || !b.pathname) {
-      res.status(400).json({ error: 'url and pathname are required.' })
-      return
-    }
-    const v = validateUpload({
-      kind: 'photo',
-      contentType: b.contentType || 'image/jpeg',
-      size: Number(b.size) || 0,
-    })
-    if (!v.ok) {
-      res.status(400).json({ error: v.error })
-      return
-    }
-    await sql`update people set photo_url = ${b.url}, photo_pathname = ${b.pathname} where id = ${personId}`
-    res.status(200).json({ ok: true })
+  const bytes = await fetchBlobBytes(doc.url)
+  if (!bytes) {
+    res.status(502).json({ error: 'Could not retrieve the file.' })
     return
   }
-
-  res.status(405).json({ error: 'Method not allowed' })
+  streamBytes(res, bytes, { filename: doc.filename })
 }
 
-async function photoUrl(req, res, auth) {
-  // Any signed-in user may view a colleague's avatar.
+// ── photo-file: stream a person's profile photo (any signed-in user) ────────
+async function photoFile(req, res, auth) {
   const personId = req.query?.personId || auth.sub
   const rows = await sql`select photo_url from people where id = ${personId}`
   const url = rows[0]?.photo_url || null
-  res.status(200).json({ url: url ? await signedReadUrl(url) : null })
+  if (!url) {
+    res.status(404).json({ error: 'No photo' })
+    return
+  }
+  const bytes = await fetchBlobBytes(url)
+  if (!bytes) {
+    res.status(502).json({ error: 'Could not retrieve the photo.' })
+    return
+  }
+  streamBytes(res, bytes)
 }
 
 export default async function handler(req, res) {
@@ -376,9 +369,8 @@ export default async function handler(req, res) {
     if (resource === 'holidays') return await holidays(req, res, auth)
     if (resource === 'upload') return await uploadHandler(req, res, auth)
     if (resource === 'documents') return await documents(req, res, auth)
-    if (resource === 'document-url') return await documentUrl(req, res, auth)
-    if (resource === 'photo') return await photo(req, res, auth)
-    if (resource === 'photo-url') return await photoUrl(req, res, auth)
+    if (resource === 'document-file') return await documentFile(req, res, auth)
+    if (resource === 'photo-file') return await photoFile(req, res, auth)
     res.status(404).json({ error: 'Unknown resource' })
   } catch (e) {
     res.status(500).json({ error: String(e?.message || e) })

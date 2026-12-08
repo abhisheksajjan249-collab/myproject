@@ -47,17 +47,36 @@ async function postFile(
   return data
 }
 
-/** Upload a profile photo for a person. Returns the new signed photo URL. */
+/**
+ * Fetch a private file from our authenticated endpoint and return an object URL
+ * the browser can use in <img> / open in a tab. Returns null if there's none.
+ * Caller should URL.revokeObjectURL(...) when done to avoid leaks.
+ */
+export async function fetchBlobObjectUrl(path: string): Promise<string | null> {
+  let res: Response
+  try {
+    res = await fetch(path, {
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    })
+  } catch {
+    return null
+  }
+  if (!res.ok) return null
+  const blob = await res.blob()
+  return URL.createObjectURL(blob)
+}
+
+/** Upload a profile photo for a person. */
 export async function uploadPhoto(
   file: File,
   personId: string,
-): Promise<{ ok: boolean; url: string | null }> {
+): Promise<{ ok: boolean }> {
   return (await postFile(file, {
     resource: 'upload',
     kind: 'photo',
     personId,
     filename: file.name,
-  })) as { ok: boolean; url: string | null }
+  })) as { ok: boolean }
 }
 
 /** Upload a document for a person (HR only). Returns the saved record. */

@@ -202,16 +202,4 @@ export const api = {
       'DELETE',
       `/api/hrms?resource=documents&id=${encodeURIComponent(id)}`,
     ),
-  documentUrl: (id: string) =>
-    request<{ url: string | null }>(
-      'GET',
-      `/api/hrms?resource=document-url&id=${encodeURIComponent(id)}`,
-    ),
-  photoUrl: (personId?: string) =>
-    request<{ url: string | null }>(
-      'GET',
-      `/api/hrms?resource=photo-url${
-        personId ? `&personId=${encodeURIComponent(personId)}` : ''
-      }`,
-    ),
 }
