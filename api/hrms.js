@@ -192,7 +192,9 @@ async function uploadHandler(req, res, auth) {
   let blob
   try {
     blob = await put(pathname, buf, {
-      access: 'private', // private store
+      // The installed SDK's put() accepts access:'public'; the store itself is
+      // PRIVATE, so every read still requires the token (served via our proxy).
+      access: 'public',
       token: BLOB_TOKEN,
       contentType,
       addRandomSuffix: true,
