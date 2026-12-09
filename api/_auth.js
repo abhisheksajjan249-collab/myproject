@@ -162,6 +162,7 @@ export async function ensureSchema() {
   await sql`alter table leaves add column if not exists to_date date`
   await sql`alter table leaves add column if not exists person_id text`
   await sql`alter table leaves add column if not exists type text`
+  await sql`alter table leaves add column if not exists day_portion text default 'full'`
   await sql`alter table announcements add column if not exists created_at timestamptz default now()`
   await sql`alter table announcements add column if not exists tone text default 'info'`
   await sql`alter table announcements add column if not exists author text default 'HR'`

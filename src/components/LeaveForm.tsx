@@ -29,6 +29,9 @@ export default function LeaveForm({
   const [from, setFrom] = useState(todayISO())
   const [to, setTo] = useState(todayISO())
   const [reason, setReason] = useState('')
+  const [dayPortion, setDayPortion] = useState<
+    'full' | 'first_half' | 'second_half'
+  >('full')
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -50,6 +53,7 @@ export default function LeaveForm({
       to,
       reason: reason.trim(),
       status: mode === 'hr' ? 'approved' : 'pending',
+      dayPortion: from === to ? dayPortion : 'full',
       createdBy: mode,
     })
   }
@@ -114,6 +118,25 @@ export default function LeaveForm({
           </div>
         </div>
       </div>
+
+      {from === to && (
+        <div>
+          <label className="label">Duration</label>
+          <select
+            className="input"
+            value={dayPortion}
+            onChange={(e) =>
+              setDayPortion(
+                e.target.value as 'full' | 'first_half' | 'second_half',
+              )
+            }
+          >
+            <option value="full">Full day</option>
+            <option value="first_half">First half (0.5 day)</option>
+            <option value="second_half">Second half (0.5 day)</option>
+          </select>
+        </div>
+      )}
 
       <div>
         <label className="label">Reason</label>

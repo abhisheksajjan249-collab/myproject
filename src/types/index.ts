@@ -55,6 +55,8 @@ export interface Session {
 export type LeaveType = 'casual' | 'sick' | 'vacation' | 'wfh' | 'unpaid'
 export type LeaveStatus = 'approved' | 'pending' | 'rejected'
 
+export type DayPortion = 'full' | 'first_half' | 'second_half'
+
 export interface Leave {
   id: string
   personId: string
@@ -63,6 +65,7 @@ export interface Leave {
   to: string // ISO date (YYYY-MM-DD)
   reason: string
   status: LeaveStatus
+  dayPortion?: DayPortion // half-day applies to single-day leaves
   createdBy: 'hr' | 'employee'
   createdAt: string
 }
@@ -248,18 +251,16 @@ export interface TrackingItem {
   status: string
 }
 
-export interface LeaveBalanceRow {
-  type: LeaveType
-  entitled: number | null
-  used: number
-  remaining: number | null
-  capped: boolean
-}
-
+// Monthly, role-based leave standing (employees 2/mo, interns 1/mo; no carry-forward)
 export interface LeaveBalanceResponse {
   personId: string
-  year: number
-  balances: LeaveBalanceRow[]
+  month: string // 'YYYY-MM'
+  role: Role
+  entitled: number
+  used: number
+  remaining: number
+  absent: number
+  byType: Record<string, number>
 }
 
 export interface Holiday {

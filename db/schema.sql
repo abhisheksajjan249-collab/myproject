@@ -163,3 +163,7 @@ create table if not exists notifications (
   created_at   timestamptz not null default now()
 );
 create index if not exists idx_notifications_recipient on notifications(recipient_id, read);
+
+-- ── Half-day leaves (migration 004) ─────────────────────────────────────────
+-- 'full' | 'first_half' | 'second_half' (half-day applies to single-day leaves)
+alter table leaves add column if not exists day_portion text default 'full';

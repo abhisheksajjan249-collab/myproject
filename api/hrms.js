@@ -5,7 +5,7 @@
 //   • holidays        — GET (all), POST/DELETE (HR)
 import { sql, hasDb } from './_db.js'
 import { requireAuth, ensureSchema, readBody, toISODate } from './_auth.js'
-import { computeBalances } from './_leavebalance.js'
+import { computeMonthlyBalance } from './_leavebalance.js'
 import {
   validateUpload,
   buildPathname,
@@ -13,10 +13,6 @@ import {
   toDocument,
 } from './_documents.js'
 import { toNotification } from './_notify.js'
-
-function currentYear() {
-  return new Date().getFullYear()
-}
 
 const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN || undefined
 
@@ -52,58 +48,42 @@ function streamBytes(res, bytes, { filename } = {}) {
   res.end(bytes.buffer)
 }
 
-// ── leave-balances ──────────────────────────────────────────────────────────
+// ── leave-balances (monthly, role-based; no carry-forward) ──────────────────
+function currentMonthKey() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
 async function leaveBalances(req, res, auth) {
+  if (req.method !== 'GET') {
+    res.status(405).json({ error: 'Method not allowed' })
+    return
+  }
   const isStaff = auth.role === 'hr' || auth.role === 'super_admin'
+  // Employees can only read their own balance; HR may pass any personId.
+  const personId = isStaff ? req.query?.personId || auth.sub : auth.sub
+  const mKey = /^\d{4}-\d{2}$/.test(req.query?.month || '')
+    ? req.query.month
+    : currentMonthKey()
 
-  if (req.method === 'GET') {
-    // Employees can only read their own balance; HR may pass any personId.
-    const personId = isStaff ? req.query?.personId || auth.sub : auth.sub
-    const year = parseInt(req.query?.year, 10) || currentYear()
-    const [leaveRows, balanceRows] = await Promise.all([
-      sql`select type, from_date, to_date, status from leaves where person_id = ${personId}`,
-      sql`select type, entitled from leave_balances where person_id = ${personId} and year = ${year}`,
-    ])
-    const leaves = leaveRows.map((r) => ({
-      type: r.type,
-      from: toISODate(r.from_date),
-      to: toISODate(r.to_date),
-      status: r.status,
-    }))
-    const entitlements = {}
-    for (const b of balanceRows) entitlements[b.type] = b.entitled
-    res.status(200).json({
-      personId,
-      year,
-      balances: computeBalances(leaves, year, entitlements),
-    })
-    return
-  }
+  const [people, leaveRows] = await Promise.all([
+    sql`select role from people where id = ${personId}`,
+    sql`select type, from_date, to_date, status, day_portion
+        from leaves where person_id = ${personId}`,
+  ])
+  const role = people[0]?.role || 'employee'
+  const leaves = leaveRows.map((r) => ({
+    type: r.type,
+    from: toISODate(r.from_date),
+    to: toISODate(r.to_date),
+    status: r.status,
+    dayPortion: r.day_portion || 'full',
+  }))
 
-  // Setting an entitlement is HR-only.
-  if (req.method === 'POST') {
-    if (!isStaff) {
-      res.status(403).json({ error: 'HR access required.' })
-      return
-    }
-    const b = readBody(req)
-    const year = parseInt(b.year, 10) || currentYear()
-    const entitled = parseInt(b.entitled, 10)
-    if (!b.personId || !b.type || !Number.isFinite(entitled) || entitled < 0) {
-      res.status(400).json({
-        error: 'personId, type and a non-negative entitled are required.',
-      })
-      return
-    }
-    const id = `LB-${b.personId}-${year}-${b.type}`
-    await sql`insert into leave_balances (id, person_id, year, type, entitled)
-      values (${id}, ${b.personId}, ${year}, ${b.type}, ${entitled})
-      on conflict (person_id, year, type) do update set entitled = ${entitled}`
-    res.status(200).json({ ok: true })
-    return
-  }
-
-  res.status(405).json({ error: 'Method not allowed' })
+  res.status(200).json({
+    personId,
+    ...computeMonthlyBalance(role, leaves, mKey),
+  })
 }
 
 // ── holidays ────────────────────────────────────────────────────────────────

@@ -16,10 +16,13 @@ function toLeave(r) {
     to: toISODate(r.to_date),
     reason: r.reason,
     status: r.status,
+    dayPortion: r.day_portion || 'full',
     createdBy: r.created_by,
     createdAt: r.created_at,
   }
 }
+
+const DAY_PORTIONS = ['full', 'first_half', 'second_half']
 
 export default async function handler(req, res) {
   if (!hasDb) {
@@ -55,11 +58,16 @@ export default async function handler(req, res) {
         res.status(400).json({ error: 'personId, from and to are required.' })
         return
       }
+      // Half-day only applies to single-day leaves.
+      let dayPortion = DAY_PORTIONS.includes(b.dayPortion)
+        ? b.dayPortion
+        : 'full'
+      if (b.from !== b.to) dayPortion = 'full'
       const id = 'L-' + Date.now()
       const rows = await sql`insert into leaves
-        (id, person_id, type, from_date, to_date, reason, status, created_by)
+        (id, person_id, type, from_date, to_date, reason, status, created_by, day_portion)
         values (${id}, ${personId}, ${b.type || 'casual'}, ${b.from}, ${b.to},
-        ${b.reason || ''}, ${status}, ${isStaff ? 'hr' : 'employee'}) returning *`
+        ${b.reason || ''}, ${status}, ${isStaff ? 'hr' : 'employee'}, ${dayPortion}) returning *`
       const leave = toLeave(rows[0])
       // When an employee files a pending request, notify every HR/super-admin.
       if (!isStaff) {

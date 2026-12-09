@@ -164,19 +164,13 @@ export const api = {
     ),
 
   // Leave balance & holidays (Module 1) — via the hrms dispatcher
-  leaveBalances: (personId?: string, year?: number) =>
+  leaveBalances: (personId?: string, month?: string) =>
     request<LeaveBalanceResponse>(
       'GET',
       `/api/hrms?resource=leave-balances${
         personId ? `&personId=${encodeURIComponent(personId)}` : ''
-      }${year ? `&year=${year}` : ''}`,
+      }${month ? `&month=${encodeURIComponent(month)}` : ''}`,
     ),
-  setEntitlement: (d: {
-    personId: string
-    year?: number
-    type: string
-    entitled: number
-  }) => request('POST', '/api/hrms?resource=leave-balances', d),
   holidays: (year?: number) =>
     request<Holiday[]>(
       'GET',

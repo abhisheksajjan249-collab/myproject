@@ -371,23 +371,39 @@ test.describe.serial('Leave balance & holidays', () => {
     await expect(page.getByText(holidayName)).toBeVisible()
   })
 
-  test("HR can view and edit an employee's leave balance", async ({ page }) => {
+  test("HR can view an employee's monthly leave balance", async ({ page }) => {
     await login(page, HR.username, HR.password)
     await page.getByRole('link', { name: 'Employees' }).click()
     await page.getByText(EMP_NAME).click()
     await expect(page.getByText('Leave balance')).toBeVisible()
-    // the capped types show a "left" figure
-    await expect(page.getByText(/left/i).first()).toBeVisible()
+    // monthly, role-based card shows Remaining / Used / Absent
+    await expect(page.getByText('Remaining')).toBeVisible()
+    await expect(page.getByText('Absent')).toBeVisible()
+    await expect(page.getByText(/2 paid leave days/i)).toBeVisible() // employee = 2/mo
   })
 
-  test('employee sees their balance and upcoming holidays on Time off', async ({
+  test('employee sees their monthly balance and upcoming holidays', async ({
     page,
   }) => {
     await login(page, EMP.username, EMP.password)
     await page.getByRole('link', { name: 'Time off' }).click()
     await expect(page.getByText('My leave balance')).toBeVisible()
+    await expect(page.getByText(/no carry-forward/i)).toBeVisible()
     await expect(page.getByText('Holiday calendar')).toBeVisible()
     await expect(page.getByText(holidayName)).toBeVisible()
+  })
+
+  test('employee can file a half-day leave', async ({ page }) => {
+    await login(page, EMP.username, EMP.password)
+    await page.getByRole('link', { name: 'Time off' }).click()
+    await page.getByRole('button', { name: 'Request leave' }).first().click()
+    const dialog = page.getByRole('dialog')
+    // single-day (default) exposes the Duration selector
+    await dialog.getByRole('combobox').last().selectOption('first_half')
+    await dialog.getByRole('button', { name: 'Request leave' }).click()
+    await expect(page.getByText(/request submitted/i)).toBeVisible()
+    // the record shows a half day
+    await expect(page.getByText(/0\.5 day/i).first()).toBeVisible()
   })
 })
 

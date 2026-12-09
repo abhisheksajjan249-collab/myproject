@@ -1,79 +1,66 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Wallet, Loader2, Pencil, Check, X } from 'lucide-react'
+import { Wallet, Loader2 } from 'lucide-react'
 import { api } from '../../lib/api'
-import type { LeaveBalanceResponse, LeaveBalanceRow } from '../../types'
+import type { LeaveBalanceResponse } from '../../types'
 import { LEAVE_TYPE_META } from '../../lib/leave'
 
+function currentMonth() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
 /**
- * Shows annual leave balances. Employees see their own (personId omitted);
- * HR passes a personId and may set entitlements when `editable` is true.
+ * Monthly, role-based leave standing (employees 2/mo, interns 1/mo).
+ * Resets each month, no carry-forward. Usage beyond the allowance shows as
+ * "absent". Employees see their own; HR passes a personId.
  */
 export default function LeaveBalanceCard({
   personId,
-  editable = false,
   title = 'Leave balance',
 }: {
   personId?: string
-  editable?: boolean
   title?: string
 }) {
+  const [month, setMonth] = useState(currentMonth())
   const [data, setData] = useState<LeaveBalanceResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [editType, setEditType] = useState('')
-  const [draft, setDraft] = useState('')
-  const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      setData(await api.leaveBalances(personId))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load balances.')
-    } finally {
-      setLoading(false)
-    }
-  }, [personId])
+  const load = useCallback(
+    async (m: string) => {
+      setLoading(true)
+      setError('')
+      try {
+        setData(await api.leaveBalances(personId, m))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to load balance.')
+      } finally {
+        setLoading(false)
+      }
+    },
+    [personId],
+  )
 
   useEffect(() => {
-    load()
-  }, [load])
+    load(month)
+  }, [load, month])
 
-  async function saveEntitlement(row: LeaveBalanceRow) {
-    if (!data) return
-    const entitled = parseInt(draft, 10)
-    if (!Number.isFinite(entitled) || entitled < 0) return
-    setSaving(true)
-    try {
-      await api.setEntitlement({
-        personId: data.personId,
-        year: data.year,
-        type: row.type,
-        entitled,
-      })
-      setEditType('')
-      await load()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save entitlement.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const rows = data?.balances ?? []
-  const capped = rows.filter((r) => r.capped)
-  const usedOnly = rows.filter((r) => !r.capped)
+  const used = data?.used ?? 0
+  const entitled = data?.entitled ?? 0
+  const pct = entitled > 0 ? Math.min(100, (used / entitled) * 100) : 0
 
   return (
     <section className="card ring-grad p-6">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-bold text-slate-900">
           <Wallet size={18} className="text-brand-600" /> {title}
         </h2>
-        {data && (
-          <span className="chip bg-slate-100 text-slate-600">{data.year}</span>
-        )}
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => e.target.value && setMonth(e.target.value)}
+          className="input h-9 w-auto py-1"
+        />
       </div>
 
       {error ? (
@@ -85,95 +72,79 @@ export default function LeaveBalanceCard({
           <Loader2 size={15} className="animate-spin" /> Loading…
         </p>
       ) : (
-        <div className="space-y-4">
-          {capped.map((r) => {
-            const meta = LEAVE_TYPE_META[r.type]
-            const entitled = r.entitled ?? 0
-            const pct =
-              entitled > 0 ? Math.min(100, (r.used / entitled) * 100) : 0
-            const editing = editType === r.type
-            return (
-              <div key={r.type}>
-                <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                    <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
-                    {meta.label}
-                  </span>
-                  {editing ? (
-                    <span className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        min={0}
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        className="input h-8 w-20 py-1"
-                      />
-                      <button
-                        onClick={() => saveEntitlement(r)}
-                        disabled={saving}
-                        className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
-                        title="Save"
-                      >
-                        <Check size={15} />
-                      </button>
-                      <button
-                        onClick={() => setEditType('')}
-                        className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"
-                        title="Cancel"
-                      >
-                        <X size={15} />
-                      </button>
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900">
-                        {r.remaining} left
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {r.used}/{entitled}
-                      </span>
-                      {editable && (
-                        <button
-                          onClick={() => {
-                            setEditType(r.type)
-                            setDraft(String(entitled))
-                          }}
-                          className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-brand-600"
-                          title="Edit entitlement"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                      )}
-                    </span>
-                  )}
-                </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={`h-full rounded-full ${
-                      pct >= 100
-                        ? 'bg-rose-400'
-                        : 'bg-gradient-to-r from-brand-600 to-accent-500'
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
+        data && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-2xl border border-slate-200/70 bg-white/70 p-3">
+                <p className="text-2xl font-extrabold text-slate-900">
+                  {data.remaining}
+                </p>
+                <p className="text-xs font-medium text-slate-500">Remaining</p>
               </div>
-            )
-          })}
-
-          {usedOnly.length > 0 && (
-            <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-              {usedOnly.map((r) => (
-                <span
-                  key={r.type}
-                  className={`chip ${LEAVE_TYPE_META[r.type].chip}`}
+              <div className="rounded-2xl border border-slate-200/70 bg-white/70 p-3">
+                <p className="text-2xl font-extrabold text-slate-900">
+                  {data.used}
+                </p>
+                <p className="text-xs font-medium text-slate-500">
+                  Used of {data.entitled}
+                </p>
+              </div>
+              <div
+                className={`rounded-2xl border p-3 ${
+                  data.absent > 0
+                    ? 'border-rose-200 bg-rose-50'
+                    : 'border-slate-200/70 bg-white/70'
+                }`}
+              >
+                <p
+                  className={`text-2xl font-extrabold ${
+                    data.absent > 0 ? 'text-rose-600' : 'text-slate-900'
+                  }`}
                 >
-                  {LEAVE_TYPE_META[r.type].label}: {r.used} used
-                </span>
-              ))}
+                  {data.absent}
+                </p>
+                <p className="text-xs font-medium text-slate-500">Absent</p>
+              </div>
             </div>
-          )}
-        </div>
+
+            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full ${
+                  data.absent > 0
+                    ? 'bg-rose-400'
+                    : 'bg-gradient-to-r from-brand-600 to-accent-500'
+                }`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+
+            {Object.keys(data.byType).length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(data.byType).map(([type, n]) => {
+                  const meta =
+                    LEAVE_TYPE_META[type as keyof typeof LEAVE_TYPE_META]
+                  return (
+                    <span
+                      key={type}
+                      className={`chip ${meta ? meta.chip : 'bg-slate-100 text-slate-600'}`}
+                    >
+                      {meta ? meta.label : type}: {n}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+              {data.role === 'intern' ? 'Interns' : 'Employees'} get{' '}
+              <b>
+                {data.entitled} paid leave day{data.entitled === 1 ? '' : 's'}
+              </b>{' '}
+              per month. Resets monthly · no carry-forward. Anything beyond the
+              allowance (and unpaid leave) counts as absent.
+            </p>
+          </div>
+        )
       )}
     </section>
   )

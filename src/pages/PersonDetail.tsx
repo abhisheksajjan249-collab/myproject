@@ -328,7 +328,7 @@ export default function PersonDetail() {
 
       {/* Leave balance — HR can view and adjust the annual entitlement */}
       <div className="mt-6">
-        <LeaveBalanceCard personId={person.id} editable />
+        <LeaveBalanceCard personId={person.id} />
       </div>
 
       {/* Documents — HR uploads/removes; the employee can view their own */}
