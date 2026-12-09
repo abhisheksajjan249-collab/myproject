@@ -22,22 +22,33 @@ const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN || undefined
 // Read a private blob's bytes server-side using the read-write token, then the
 // caller streams them back through our authenticated endpoint. This avoids any
 // version-specific signing SDK export — just an authenticated fetch.
-async function fetchBlobBytes(blobUrl) {
-  if (!blobUrl) return null
-  const resp = await fetch(blobUrl, {
-    headers: BLOB_TOKEN ? { authorization: `Bearer ${BLOB_TOKEN}` } : {},
-  })
-  if (!resp.ok) return null
-  const arrayBuf = await resp.arrayBuffer()
-  return {
-    buffer: Buffer.from(arrayBuf),
-    contentType: resp.headers.get('content-type') || 'application/octet-stream',
+// Read a private blob by pathname via the SDK's get(pathname, { access:
+// 'private' }) and stream it back through our authenticated endpoint. Returns
+// true on success; writes the error response and returns false otherwise.
+async function streamPrivateBlob(res, pathname, { filename } = {}) {
+  if (!pathname) {
+    res.status(404).json({ error: 'Not found' })
+    return false
   }
-}
-
-function streamBytes(res, bytes, { filename } = {}) {
-  res.setHeader('content-type', bytes.contentType)
-  res.setHeader('cache-control', 'private, max-age=60')
+  let get
+  try {
+    ;({ get } = await import('@vercel/blob'))
+  } catch {
+    res.status(503).json({ error: 'File storage is not available.' })
+    return false
+  }
+  const result = await get(pathname, { access: 'private', token: BLOB_TOKEN })
+  if (!result || result.statusCode !== 200) {
+    res.status(404).json({ error: 'Not found' })
+    return false
+  }
+  const bytes = Buffer.from(await new Response(result.stream).arrayBuffer())
+  res.setHeader(
+    'content-type',
+    result.blob?.contentType || 'application/octet-stream',
+  )
+  res.setHeader('cache-control', 'private, no-cache')
+  res.setHeader('x-content-type-options', 'nosniff')
   if (filename) {
     res.setHeader(
       'content-disposition',
@@ -45,7 +56,8 @@ function streamBytes(res, bytes, { filename } = {}) {
     )
   }
   res.statusCode = 200
-  res.end(bytes.buffer)
+  res.end(bytes)
+  return true
 }
 
 // ── leave-balances (monthly, role-based; no carry-forward) ──────────────────
@@ -192,9 +204,7 @@ async function uploadHandler(req, res, auth) {
   let blob
   try {
     blob = await put(pathname, buf, {
-      // The installed SDK's put() accepts access:'public'; the store itself is
-      // PRIVATE, so every read still requires the token (served via our proxy).
-      access: 'public',
+      access: 'private', // private store; reads go through get() by pathname
       token: BLOB_TOKEN,
       contentType,
       addRandomSuffix: true,
@@ -326,7 +336,7 @@ async function documentFile(req, res, auth) {
     res.status(400).json({ error: 'id is required' })
     return
   }
-  const rows = await sql`select person_id, url, filename, content_type
+  const rows = await sql`select person_id, pathname, filename
     from documents where id = ${id}`
   const doc = rows[0]
   if (!doc) {
@@ -337,29 +347,20 @@ async function documentFile(req, res, auth) {
     res.status(403).json({ error: 'You can only access your own documents.' })
     return
   }
-  const bytes = await fetchBlobBytes(doc.url)
-  if (!bytes) {
-    res.status(502).json({ error: 'Could not retrieve the file.' })
-    return
-  }
-  streamBytes(res, bytes, { filename: doc.filename })
+  await streamPrivateBlob(res, doc.pathname, { filename: doc.filename })
 }
 
 // ── photo-file: stream a person's profile photo (any signed-in user) ────────
 async function photoFile(req, res, auth) {
   const personId = req.query?.personId || auth.sub
-  const rows = await sql`select photo_url from people where id = ${personId}`
-  const url = rows[0]?.photo_url || null
-  if (!url) {
+  const rows =
+    await sql`select photo_pathname from people where id = ${personId}`
+  const pathname = rows[0]?.photo_pathname || null
+  if (!pathname) {
     res.status(404).json({ error: 'No photo' })
     return
   }
-  const bytes = await fetchBlobBytes(url)
-  if (!bytes) {
-    res.status(502).json({ error: 'Could not retrieve the photo.' })
-    return
-  }
-  streamBytes(res, bytes)
+  await streamPrivateBlob(res, pathname)
 }
 
 export default async function handler(req, res) {
